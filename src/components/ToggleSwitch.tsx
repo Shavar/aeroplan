@@ -1,3 +1,4 @@
+import React from "react";
 interface ToggleSwitchProps {
   label: string;
   checked: boolean;
@@ -5,7 +6,7 @@ interface ToggleSwitchProps {
   disabled?: boolean;
 }
 
-export const ToggleSwitch = ({ label, checked, onChange, disabled = false }: ToggleSwitchProps) => {
+export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ label, checked, onChange, disabled = false }) => {
   const handleToggle = () => {
     if (!disabled) {
       onChange(!checked);

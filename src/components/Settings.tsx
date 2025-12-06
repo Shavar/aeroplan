@@ -16,13 +16,13 @@ interface CurrentStatusFormProps {
   currentYear: number;
 }
 
-export const CurrentStatusForm = ({
+export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
   currentYearData,
   onStartingDataChange,
   selectedYear,
   isEditable,
   currentYear,
-}: CurrentStatusFormProps) => {
+}) => {
   const { startingStatus, startingSqc, startingAeroplanPoints, hasPremiumCard, appliedHeadStartBonus } =
     currentYearData;
 

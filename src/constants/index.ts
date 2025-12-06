@@ -1,4 +1,4 @@
-import type { StatusName, FareName, StatusLevel } from "@/types";
+import type { StatusName, FareName, StatusLevel, YearData } from "@/types";
 
 // Type for the STATUS_LEVELS constant
 export const STATUS_LEVELS: Record<StatusName, StatusLevel> = {
@@ -23,3 +23,10 @@ export const FARE_MULTIPLIERS: Record<FareName, number> = {
 
 export const STATUS_OPTIONS: StatusName[] = Object.keys(STATUS_LEVELS) as StatusName[];
 export const FARE_OPTIONS: FareName[] = Object.keys(FARE_MULTIPLIERS) as FareName[];
+
+export const DEFAULT_YEAR_DATA: YearData = {
+  startingStatus: "None",
+  startingSqc: 0,
+  startingAeroplanPoints: 0,
+  hasPremiumCard: false,
+};

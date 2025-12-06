@@ -23,25 +23,16 @@ import {
   setLogLevel,
   type Firestore,
 } from "firebase/firestore";
-import type { StatusName, FareName, StatusLevel, YearData, Trip, TripWithCalculations, Totals } from "@/types";
-import { STATUS_LEVELS, FARE_MULTIPLIERS, STATUS_OPTIONS, FARE_OPTIONS } from "@/constants";
-import { calculateTripEarnings, formatNumber } from "@/utils";
-import { CurrentStatusForm, YearToggle, Trips } from "@/components";
-import { PlaneIcon, AppleIcon, GoogleIcon, AlertTriangleIcon, XIcon } from "@/icons";
-
-const DEFAULT_YEAR_DATA: YearData = {
-  startingStatus: "None",
-  startingSqc: 0,
-  startingAeroplanPoints: 0,
-  hasPremiumCard: false,
-};
-
-// --- Main Components ---
+import type { StatusName, YearData, Trip, TripWithCalculations, Totals } from "@/types";
+import { STATUS_LEVELS, STATUS_OPTIONS, DEFAULT_YEAR_DATA } from "@/constants";
+import { calculateTripEarnings } from "@/utils";
+import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
+import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
 
 /**
  * Main application component.
  */
-export default function App() {
+const App: React.FC = () => {
   // --- Dynamic Year Setup ---
   const currentYear = useMemo<number>(() => new Date().getFullYear(), []); // e.g., 2025
   const nextYear = currentYear + 1; // e.g., 2026
@@ -133,57 +124,76 @@ export default function App() {
 
   // --- Data Loading Effect ---
   useEffect(() => {
-    // 1. Load from LocalStorage
-    if (storageMode === "local") {
-      console.log("Loading data from LocalStorage...");
-      const localData = localStorage.getItem(`aeroplanData_${currentYear}`);
-      if (localData) {
-        setYearDataCurrent(JSON.parse(localData) as YearData);
-      } else {
-        setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
-      }
-      const localTrips = localStorage.getItem("aeroplanTrips");
-      if (localTrips) {
-        setTrips(JSON.parse(localTrips) as Trip[]);
-      } else {
-        setTrips([]);
-      }
-    }
+    let isMounted = true; // Prevent state updates if component unmounts
 
-    // 2. Load from Firestore
-    if (storageMode === "firestore" && userId && db) {
-      console.log(`Loading data from Firestore for user ${userId}...`);
-
-      // Load yearDataCurrent
-      const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
-      getDoc(yearDataRef)
-        .then((docSnap) => {
-          if (docSnap.exists()) {
-            setYearDataCurrent(docSnap.data() as YearData);
+    const loadData = async () => {
+      // 1. Load from LocalStorage
+      if (storageMode === "local") {
+        console.log("Loading data from LocalStorage...");
+        const localData = localStorage.getItem(`aeroplanData_${currentYear}`);
+        if (isMounted) {
+          if (localData) {
+            setYearDataCurrent(JSON.parse(localData) as YearData);
           } else {
             setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
           }
-        })
-        .catch((error) => console.error("Error loading year data:", error));
-
-      // Load trips (real-time)
-      const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
-      const unsubscribe = onSnapshot(
-        tripsColRef,
-        (snapshot) => {
-          const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
-          setTrips(firestoreTrips);
-        },
-        (error) => {
-          console.error("Error with trip snapshot:", error);
         }
-      );
+        const localTrips = localStorage.getItem("aeroplanTrips");
+        if (isMounted) {
+          if (localTrips) {
+            setTrips(JSON.parse(localTrips) as Trip[]);
+          } else {
+            setTrips([]);
+          }
+        }
+      }
 
-      return () => unsubscribe(); // Cleanup snapshot listener
-    }
+      // 2. Load from Firestore
+      if (storageMode === "firestore" && userId && db && isMounted) {
+        console.log(`Loading data from Firestore for user ${userId}...`);
+
+        // Load yearDataCurrent
+        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
+        getDoc(yearDataRef)
+          .then((docSnap) => {
+            if (isMounted) {
+              if (docSnap.exists()) {
+                setYearDataCurrent(docSnap.data() as YearData);
+              } else {
+                setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
+              }
+            }
+          })
+          .catch((error) => console.error("Error loading year data:", error));
+
+        // Load trips (real-time)
+        const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
+        const unsubscribe = onSnapshot(
+          tripsColRef,
+          (snapshot) => {
+            if (isMounted) {
+              const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
+              setTrips(firestoreTrips);
+            }
+          },
+          (error) => {
+            console.error("Error with trip snapshot:", error);
+          }
+        );
+
+        return () => {
+          isMounted = false;
+          unsubscribe(); // Cleanup snapshot listener
+        };
+      }
+    };
+
+    loadData();
+
+    return () => {
+      isMounted = false;
+    };
   }, [storageMode, userId, db, appId, currentYear]);
-
-  // --- Derived State (Year-Specific Calculations) ---
 
   // Filter trips for each year
   const tripsForCurrentYear = useMemo<Trip[]>(() => {
@@ -231,22 +241,19 @@ export default function App() {
       }
     }
 
-    // --- Original variables needed for other parts of UI ---
-
     return {
       totalProjectedSqc,
       totalProjectedPoints,
       achievedStatusName,
       achievedStatusInfo,
-      nextStatusInfo: nextStatusInfo, // <-- PASS THE CORRECT ONE
+      nextStatusInfo,
       progressToNextStatus,
     };
   }, [yearDataCurrent, tripsForCurrentYear]);
 
   // --- Next Year Calculations (Derived from Current Year) ---
   const yearDataNext = useMemo<YearData & { appliedHeadStartBonus: number }>(() => {
-    // Calculate the Head Start Bonus
-    // NEW RULE: Bonus only applies if user has premium card AND earned a status (not 'None')
+    // Calculate the Head Start Bonus,only applies if user has premium card AND earned a status (not 'None')
     const earnedStatus = totalsCurrent.achievedStatusName !== "None";
     const headStartBonus =
       yearDataCurrent.hasPremiumCard && earnedStatus ? Math.floor(totalsCurrent.totalProjectedSqc * 0.1) : 0;
@@ -651,7 +658,7 @@ export default function App() {
 
       <main className="container mx-auto max-w-5xl p-4 mt-6">
         {/* --- NEW Current Status Header --- */}
-        <CurrentStatusHeader
+        <Header
           statusName={currentYearData.startingStatus}
           sqc={Number(currentYearData.startingSqc) || 0}
           points={Number(currentYearData.startingAeroplanPoints) || 0}
@@ -707,13 +714,11 @@ export default function App() {
       )}
 
       {/* --- Confirm Delete Modal --- */}
-      {confirmingDelete && (
-        <ConfirmDeleteModal onCancel={() => setConfirmingDelete(null)} onConfirm={handleDeleteTrip} />
-      )}
+      {confirmingDelete && <ConfirmDelete onCancel={() => setConfirmingDelete(null)} onConfirm={handleDeleteTrip} />}
 
       {/* --- Settings Modal --- */}
       {isSettingsModalOpen && (
-        <SettingsModal
+        <Settings
           onClose={handleCloseSettingsModal}
           currentYearData={currentYearData}
           onStartingDataChange={handleStartingDataChange}
@@ -736,551 +741,6 @@ export default function App() {
       </footer>
     </div>
   );
-}
+};
 
-/**
- * NEW: Header component to show projected totals.
- */
-interface CurrentStatusHeaderProps {
-  sqc: number;
-  points: number;
-  statusName: StatusName;
-  onUpdateStatusClick: () => void;
-  selectedYear: number;
-  currentYear: number;
-  appliedHeadStartBonus: number;
-}
-function CurrentStatusHeader({
-  sqc,
-  points,
-  statusName,
-  onUpdateStatusClick,
-  selectedYear,
-  currentYear,
-  appliedHeadStartBonus,
-}: CurrentStatusHeaderProps) {
-  const statusLabel = selectedYear === currentYear ? "Current Status" : "Starting Status";
-  const sqcLabel = selectedYear === currentYear ? "Current SQC" : "Starting SQC";
-  const pointsLabel = selectedYear === currentYear ? "Current Points" : "Starting Points";
-  const showBonusIndicator = selectedYear !== currentYear && appliedHeadStartBonus > 0;
-
-  return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="grid grid-cols-3 gap-4 flex-1">
-          <div className="text-center md:text-left">
-            <div className="text-sm text-gray-600">{statusLabel}</div>
-            <div className="text-2xl font-bold text-red-600">{statusName}</div>
-          </div>
-          <div className="text-center md:text-left">
-            <div className="text-sm text-gray-600 flex items-center justify-center md:justify-start gap-1.5">
-              <span>{sqcLabel}</span>
-              {showBonusIndicator && (
-                <span
-                  className="text-xs font-medium bg-green-100 text-green-800 px-2 py-0.5 rounded-full"
-                  title={`+${formatNumber(appliedHeadStartBonus)} SQC Head Start bonus`}
-                >
-                  +10%
-                </span>
-              )}
-            </div>
-            <div className="text-2xl font-bold text-gray-900">{formatNumber(sqc)}</div>
-          </div>
-          <div className="text-center md:text-left">
-            <div className="text-sm text-gray-600">{pointsLabel}</div>
-            <div className="text-2xl font-bold text-gray-900">{formatNumber(points)}</div>
-          </div>
-        </div>
-        <div className="flex-shrink-0 w-full md:w-auto">
-          <button
-            onClick={onUpdateStatusClick}
-            className="w-full md:w-auto px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
-          >
-            Update Starting Status
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * NEW Modal component for settings.
- */
-interface SettingsModalProps {
-  onClose: () => void;
-  currentYearData: YearData & { appliedHeadStartBonus?: number };
-  onStartingDataChange: (newData: YearData) => void;
-  selectedYear: number;
-  isEditable: boolean;
-  currentYear: number;
-  onSignOut: () => void;
-  isLoggedIn: boolean;
-  isEnvAuth: boolean;
-}
-function SettingsModal({
-  onClose,
-  currentYearData,
-  onStartingDataChange,
-  selectedYear,
-  isEditable,
-  currentYear,
-  onSignOut,
-  isLoggedIn,
-  isEnvAuth,
-}: SettingsModalProps) {
-  return (
-    <div
-      className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center p-6 border-b">
-          <h2 className="text-xl font-semibold">Settings</h2>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <XIcon />
-          </button>
-        </div>
-
-        {/* Render the existing form inside the modal body */}
-        <div className="p-6">
-          <CurrentStatusForm
-            currentYearData={currentYearData}
-            onStartingDataChange={onStartingDataChange}
-            selectedYear={selectedYear}
-            isEditable={isEditable}
-            currentYear={currentYear}
-          />
-
-          {/* Sign Out Button */}
-          {isLoggedIn && !isEnvAuth && (
-            <div className="border-t pt-6 mt-6">
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="w-full px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
-              >
-                Sign Out
-              </button>
-              <p className="text-xs text-gray-500 mt-2 text-center">
-                You will be signed out and your data will be loaded from this browser's local storage (Guest Mode).
-              </p>
-            </div>
-          )}
-          {isEnvAuth && (
-            <p className="text-sm text-gray-500 mt-4 text-center">You are signed in through your environment.</p>
-          )}
-        </div>
-
-        <div className="p-6 bg-gray-50 flex justify-end gap-3 rounded-b-lg">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-          >
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Displays the projected status and progress bar for the selected year.
- */
-interface StatusTrackerProps {
-  totalProjectedSqc: number;
-  totalProjectedPoints: number;
-  achievedStatusName: StatusName;
-  nextStatusInfo: StatusLevel;
-  progressToNextStatus: number;
-  selectedYear: number;
-  currentYear: number;
-  nextYear: number;
-  onSelectYear: (year: number) => void;
-}
-function StatusTracker({
-  totalProjectedSqc,
-  totalProjectedPoints,
-  achievedStatusName,
-  nextStatusInfo,
-  progressToNextStatus,
-  selectedYear,
-  currentYear,
-  nextYear,
-  onSelectYear,
-}: StatusTrackerProps) {
-  return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      {/* Moved YearToggle here */}
-      <YearToggle
-        currentYear={currentYear}
-        nextYear={nextYear}
-        selectedYear={selectedYear}
-        onSelectYear={onSelectYear}
-      />
-
-      {/* --- Projected Totals (MOVED BACK) --- */}
-      <div className="mt-6 space-y-4">
-        <h2 className="text-lg font-semibold">Projected Totals for {selectedYear}</h2>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="text-center">
-            <div className="text-sm text-gray-600">Projected SQC</div>
-            <div className="text-3xl font-bold text-red-600">{formatNumber(totalProjectedSqc)}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-sm text-gray-600">Projected Points</div>
-            <div className="text-3xl font-bold text-gray-900">{formatNumber(totalProjectedPoints)}</div>
-          </div>
-        </div>
-
-        <div className="text-center text-lg font-semibold text-gray-700">
-          Projected Status: <span className="text-red-600">{achievedStatusName}</span>
-        </div>
-      </div>
-
-      {/* --- Progress Bar --- */}
-      {achievedStatusName === "Super Elite" ? (
-        <div className="text-center text-lg font-semibold text-green-600 pt-6">Super Elite Achieved!</div>
-      ) : (
-        <div className="pt-6">
-          <h2 className="text-lg font-semibold mb-4">Progress to Next Status</h2>
-          <div className="flex justify-between text-sm font-medium text-gray-600 mb-1">
-            <span>Progress to {nextStatusInfo.name}</span>
-            <span>{formatNumber(nextStatusInfo.sqc)} SQC</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
-            <div
-              className="bg-red-600 h-4 rounded-full transition-all duration-500 ease-out"
-              style={{ width: `${progressToNextStatus}%` }}
-            ></div>
-          </div>
-          <div className="text-right text-sm text-gray-600 mt-1">{Math.round(progressToNextStatus)}%</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Modal form for adding or editing a trip.
- */
-interface TripModalProps {
-  trip: Trip | null;
-  currentStatus: StatusName;
-  onClose: () => void;
-  onSave: (trip: TripWithCalculations) => void;
-  selectedYear: number;
-}
-interface TripModalState {
-  destination: string;
-  travelDate: string;
-  fareType: FareName;
-  baseFare: string | number;
-}
-function TripModal({ trip, currentStatus, onClose, onSave, selectedYear }: TripModalProps) {
-  const getTodayString = () => new Date().toISOString().split("T")[0];
-
-  const getDefaultDate = () => {
-    if (trip?.travelDate) {
-      return trip.travelDate;
-    }
-    const today = getTodayString();
-    const currentYear = new Date().getFullYear();
-
-    if (selectedYear === currentYear) {
-      // If today is in the current year, use it
-      return today;
-    } else {
-      // Otherwise, default to Jan 1st of the selected year
-      return `${selectedYear}-01-01`;
-    }
-  };
-
-  const [formData, setFormData] = useState<TripModalState>({
-    destination: trip?.destination || "",
-    travelDate: getDefaultDate(),
-    fareType: trip?.fareType || FARE_OPTIONS[1], // Default to Standard
-    baseFare: trip?.baseFare || "",
-  });
-
-  // Set min/max dates for the date picker based on the selected year
-  const minDate = `${selectedYear}-01-01`;
-  const maxDate = `${selectedYear}-12-31`;
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "fareType" ? (value as FareName) : value,
-    }));
-  };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const baseFareNum = Number(formData.baseFare) || 0;
-    const { calculatedSqc, calculatedPoints } = calculateTripEarnings(
-      baseFareNum,
-      formData.fareType,
-      currentStatus // Pass the year's STARTING status
-    );
-
-    onSave({
-      destination: formData.destination,
-      travelDate: formData.travelDate,
-      fareType: formData.fareType,
-      baseFare: baseFareNum,
-      id: trip?.id, // Pass id back if it exists (for editing)
-      calculatedSqc: calculatedSqc,
-      calculatedPoints: calculatedPoints,
-    });
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-        <form onSubmit={handleSubmit}>
-          <div className="flex justify-between items-center p-6 border-b">
-            <h2 className="text-xl font-semibold">{trip ? "Edit Trip" : "Add New Trip"}</h2>
-            <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-              <XIcon />
-            </button>
-          </div>
-
-          <div className="p-6 space-y-4">
-            <div>
-              <label htmlFor="destination" className="block text-sm font-medium text-gray-700 mb-1">
-                Destination
-              </label>
-              <input
-                type="text"
-                name="destination"
-                id="destination"
-                value={formData.destination}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
-                placeholder="e.g., London (LHR)"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="travelDate" className="block text-sm font-medium text-gray-700 mb-1">
-                Travel Date
-              </label>
-              <input
-                type="date"
-                name="travelDate"
-                id="travelDate"
-                value={formData.travelDate}
-                onChange={handleChange}
-                required
-                min={minDate}
-                max={maxDate}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                The trip will be added to your <span className="font-semibold">{selectedYear}</span> plan.
-              </p>
-            </div>
-
-            <div>
-              <label htmlFor="fareType" className="block text-sm font-medium text-gray-700 mb-1">
-                Fare Type
-              </label>
-              <select
-                name="fareType"
-                id="fareType"
-                value={formData.fareType}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
-              >
-                {FARE_OPTIONS.map((fare) => (
-                  <option key={fare} value={fare}>
-                    {fare}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="baseFare" className="block text-sm font-medium text-gray-700 mb-1">
-                Air Transportation Charges
-              </label>
-              <input
-                type="number"
-                name="baseFare"
-                id="baseFare"
-                value={formData.baseFare}
-                onChange={handleChange}
-                required
-                min="0"
-                step="0.01"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
-                placeholder="0.00"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Base fare + carrier surcharges. Used to calculate SQC and Points.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-6 bg-gray-50 flex justify-end gap-3 rounded-b-lg">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-            >
-              {trip ? "Save Changes" : "Add Trip"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-/**
- * A custom confirmation modal for deleting trips.
- */
-interface ConfirmDeleteModalProps {
-  onCancel: () => void;
-  onConfirm: () => void;
-}
-function ConfirmDeleteModal({ onCancel, onConfirm }: ConfirmDeleteModalProps) {
-  return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-sm">
-        <div className="p-6">
-          <div className="flex items-center">
-            <div className="flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
-              <AlertTriangleIcon />
-            </div>
-            <div className="ml-4 text-left">
-              <h3 className="text-lg leading-6 font-medium text-gray-900">Delete Trip</h3>
-              <div className="mt-2">
-                <p className="text-sm text-gray-500">
-                  Are you sure you want to delete this trip? This action cannot be undone.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3 rounded-b-lg">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-          >
-            Delete
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * NEW: Modal to show calculation details for a trip.
- */
-interface InfoModalProps {
-  trip: Trip;
-  startingStatus: StatusName;
-  onClose: () => void;
-}
-function InfoModal({ trip, startingStatus, onClose }: InfoModalProps) {
-  const sqcMultiplier = FARE_MULTIPLIERS[trip.fareType] || 0;
-  const pointsMultiplier = STATUS_LEVELS[startingStatus]?.pointsMultiplier || 1;
-
-  return (
-    <div
-      className="fixed inset-0 z-20 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center p-6 border-b">
-          <h2 className="text-xl font-semibold">Trip Calculation</h2>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <XIcon />
-          </button>
-        </div>
-
-        <div className="p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">{trip.destination}</h3>
-          <p className="text-sm text-gray-500 mb-4">
-            {trip.fareType} on{" "}
-            {new Date(trip.travelDate).toLocaleDateString("en-US", {
-              timeZone: "UTC",
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </p>
-
-          <div className="space-y-4">
-            {/* --- SQC Calculation --- */}
-            <div>
-              <h4 className="text-md font-semibold text-red-600 mb-2">SQC Calculation</h4>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-700">Base Fare:</span>
-                <span className="font-medium">${formatNumber(trip.baseFare)}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-700">Fare Multiplier ({trip.fareType}):</span>
-                <span className="font-medium">x{sqcMultiplier}</span>
-              </div>
-              <div className="flex justify-between items-center text-lg font-bold text-red-600 border-t pt-2 mt-2">
-                <span>Total SQC Earned:</span>
-                <span>{formatNumber(trip.calculatedSqc)}</span>
-              </div>
-            </div>
-
-            {/* --- Aeroplan Points Calculation --- */}
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-2">Aeroplan Points Calculation</h4>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-700">Base Fare:</span>
-                <span className="font-medium">${formatNumber(trip.baseFare)}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-700">Status Multiplier ({startingStatus}):</span>
-                <span className="font-medium">x{pointsMultiplier}</span>
-              </div>
-              <div className="flex justify-between items-center text-lg font-bold text-gray-900 border-t pt-2 mt-2">
-                <span>Total Points Earned:</span>
-                <span>{formatNumber(trip.calculatedPoints)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 bg-gray-50 flex justify-end gap-3 rounded-b-lg">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+export default App;
