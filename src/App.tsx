@@ -2,49 +2,10 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, signInWithCustomToken, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, type Auth } from "firebase/auth";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, setLogLevel, type Firestore } from "firebase/firestore";
-
-// --- Type Definitions ---
-type StatusName = "None" | "Aeroplan 25K" | "Aeroplan 35K" | "Aeroplan 50K" | "Aeroplan 75K" | "Super Elite";
-type FareName = "Economy Basic" | "Economy Standard" | "Economy Flex" | "Economy Comfort" | "Economy Latitude" | "Premium Economy" | "Business Class";
-
-interface StatusLevel {
-  name: StatusName;
-  sqc: number;
-  pointsMultiplier: number;
-  next: StatusName;
-}
-
-// Type for the STATUS_LEVELS constant
-const STATUS_LEVELS: Record<StatusName, StatusLevel> = {
-  None: { name: "None", sqc: 0, pointsMultiplier: 1, next: "Aeroplan 25K" },
-  "Aeroplan 25K": { name: "Aeroplan 25K", sqc: 25000, pointsMultiplier: 2, next: "Aeroplan 35K" },
-  "Aeroplan 35K": { name: "Aeroplan 35K", sqc: 35000, pointsMultiplier: 3, next: "Aeroplan 50K" },
-  "Aeroplan 50K": { name: "Aeroplan 50K", sqc: 50000, pointsMultiplier: 4, next: "Aeroplan 75K" },
-  "Aeroplan 75K": { name: "Aeroplan 75K", sqc: 75000, pointsMultiplier: 5, next: "Super Elite" },
-  "Super Elite": { name: "Super Elite", sqc: 125000, pointsMultiplier: 6, next: "Super Elite" },
-};
-
-// Type for the FARE_MULTIPLIERS constant
-const FARE_MULTIPLIERS: Record<FareName, number> = {
-  "Economy Basic": 0,
-  "Economy Standard": 2,
-  "Economy Flex": 4,
-  "Economy Comfort": 4,
-  "Economy Latitude": 4,
-  "Premium Economy": 4,
-  "Business Class": 4,
-};
-
-const STATUS_OPTIONS: StatusName[] = Object.keys(STATUS_LEVELS) as StatusName[];
-const FARE_OPTIONS: FareName[] = Object.keys(FARE_MULTIPLIERS) as FareName[];
-
-interface YearData {
-  startingStatus: StatusName;
-  startingSqc: number;
-  startingAeroplanPoints: number;
-  hasPremiumCard: boolean;
-  appliedHeadStartBonus?: number; // This is added in yearDataNext, so make optional
-}
+import type { StatusName, FareName, StatusLevel, YearData, Trip, TripWithCalculations, Totals } from "./types";
+import { STATUS_LEVELS, FARE_MULTIPLIERS, STATUS_OPTIONS, FARE_OPTIONS } from "./constants";
+import { calculateTripEarnings, formatNumber } from "./utils";
+import { CurrentStatusForm } from "./components";
 
 const DEFAULT_YEAR_DATA: YearData = {
   startingStatus: "None",
@@ -53,69 +14,7 @@ const DEFAULT_YEAR_DATA: YearData = {
   hasPremiumCard: false,
 };
 
-interface TripFormData {
-  destination: string;
-  travelDate: string;
-  fareType: FareName;
-  baseFare: number;
-}
-
-interface CalculatedTripFields {
-  calculatedSqc: number;
-  calculatedPoints: number;
-}
-
-interface Trip extends TripFormData, CalculatedTripFields {
-  id: string;
-  year: number;
-}
-
-// Type for the object passed from TripModal to onSave
-interface TripWithCalculations extends TripFormData, CalculatedTripFields {
-  id?: string;
-}
-
-// Type for the totals objects
-interface Totals {
-  totalProjectedSqc: number;
-  totalProjectedPoints: number;
-  achievedStatusName: StatusName;
-  achievedStatusInfo: StatusLevel;
-  nextStatusInfo: StatusLevel;
-  progressToNextStatus: number;
-}
-
-// --- Helper Functions ---
-
-/**
- * Calculates the SQC and Aeroplan points earned for a single trip.
- * @param {number} baseFare - The "Air transportation charges".
- * @param {string} fareType - The selected fare type (e.g., 'Economy Standard').
- * @param {string} currentStatus - The user's *starting* status for the year.
- * @returns {{calculatedSqc: number, calculatedPoints: number}}
- */
-const calculateTripEarnings = (baseFare: number, fareType: FareName, currentStatus: StatusName): CalculatedTripFields => {
-  const sqcMultiplier = FARE_MULTIPLIERS[fareType] || 0;
-  const pointsMultiplier = STATUS_LEVELS[currentStatus]?.pointsMultiplier || 1;
-
-  const calculatedSqc = baseFare * sqcMultiplier;
-  // Aeroplan points are earned on all fares, including Basic, based on status multiplier
-  const calculatedPoints = baseFare * pointsMultiplier;
-
-  return { calculatedSqc, calculatedPoints };
-};
-
-/**
- * Formats a number with commas.
- * @param {number} value - The number to format.
- * @returns {string} A comma-separated string.
- */
-const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat("en-US").format(value);
-};
-
 // --- Icon Components (using inline SVG for simplicity) ---
-
 const PlaneIcon: React.FC = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -266,42 +165,6 @@ const AppleIcon: React.FC = () => (
     />
   </svg>
 );
-
-/**
- * NEW: A simple reusable toggle switch component.
- */
-interface ToggleSwitchProps {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-}
-
-function ToggleSwitch({ label, checked, onChange, disabled = false }: ToggleSwitchProps) {
-  const handleToggle = () => {
-    if (!disabled) {
-      onChange(!checked);
-    }
-  };
-
-  return (
-    <label className="flex items-center justify-between cursor-pointer">
-      <span className="text-sm font-medium text-gray-700">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={handleToggle}
-        disabled={disabled}
-        className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 ${
-          checked ? "bg-red-600" : "bg-gray-200"
-        } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-      >
-        <span className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
-      </button>
-    </label>
-  );
-}
 
 // --- Main Components ---
 
@@ -1119,123 +982,6 @@ function SettingsModal({
         </div>
       </div>
     </div>
-  );
-}
-
-/**
- * Form for setting current status and SQC for the selected year.
- * This component no longer has its own card wrapper.
- */
-interface CurrentStatusFormProps {
-  currentYearData: YearData & { appliedHeadStartBonus?: number };
-  onStartingDataChange: (newData: YearData) => void;
-  selectedYear: number;
-  isEditable: boolean;
-  currentYear: number;
-}
-function CurrentStatusForm({ currentYearData, onStartingDataChange, selectedYear, isEditable, currentYear }: CurrentStatusFormProps) {
-  const { startingStatus, startingSqc, startingAeroplanPoints, hasPremiumCard, appliedHeadStartBonus } = currentYearData;
-
-  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, startingStatus: e.target.value as StatusName });
-  };
-
-  const handleSqcChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, startingSqc: e.target.valueAsNumber || 0 });
-  };
-
-  const handlePointsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, startingAeroplanPoints: e.target.valueAsNumber || 0 });
-  };
-
-  const handleCardToggle = (isChecked: boolean) => {
-    if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, hasPremiumCard: isChecked });
-  };
-
-  const inputClasses = "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500";
-  const disabledClasses = "bg-gray-100 cursor-not-allowed";
-  const showBonusIndicator = !isEditable && appliedHeadStartBonus && appliedHeadStartBonus > 0;
-
-  return (
-    <>
-      <h2 className="text-lg font-semibold mb-4">Starting Status for {selectedYear}</h2>
-      {!isEditable && (
-        <p className="text-sm text-yellow-800 bg-yellow-100 p-3 rounded-md mb-4">
-          The starting status for {selectedYear} is automatically calculated from your {currentYear} plan.
-        </p>
-      )}
-      <div className="space-y-4">
-        <div>
-          <label htmlFor="currentStatus" className="block text-sm font-medium text-gray-700 mb-1">
-            Starting Status
-          </label>
-          <select
-            id="currentStatus"
-            value={startingStatus}
-            onChange={handleStatusChange}
-            disabled={!isEditable}
-            className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
-          >
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          <p className="text-xs text-gray-500 mt-1">Your starting status determines your Aeroplan points multiplier for {selectedYear}.</p>
-        </div>
-        <div>
-          <label htmlFor="currentSqc" className="block text-sm font-medium text-gray-700 mb-1">
-            <span className="flex items-center gap-1.5">
-              <span>Starting SQC</span>
-              {showBonusIndicator && (
-                <span
-                  className="text-xs font-medium bg-green-100 text-green-800 px-2 py-0.5 rounded-full"
-                  title={`+${formatNumber(appliedHeadStartBonus)} SQC Head Start bonus`}
-                >
-                  +10%
-                </span>
-              )}
-            </span>
-          </label>
-          <input
-            type="number"
-            id="currentSqc"
-            value={startingSqc}
-            onChange={handleSqcChange}
-            disabled={!isEditable}
-            placeholder="e.g., 5000"
-            className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
-          />
-        </div>
-        <div>
-          <label htmlFor="currentAeroplanPoints" className="block text-sm font-medium text-gray-700 mb-1">
-            Starting Aeroplan Points
-          </label>
-          <input
-            type="number"
-            id="currentAeroplanPoints"
-            value={startingAeroplanPoints}
-            onChange={handlePointsChange}
-            disabled={!isEditable}
-            placeholder="e.g., 50000"
-            className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
-          />
-        </div>
-
-        {/* --- NEW Toggle Switch --- */}
-        <div className="border-t pt-4 mt-4">
-          <ToggleSwitch label="Aeroplan Premium Credit Card" checked={hasPremiumCard || false} onChange={handleCardToggle} disabled={!isEditable} />
-          <p className="text-xs text-gray-500 mt-2">
-            If enabled, and you earn an Elite Status this year, a 10% bonus (based on your total projected SQC) will be added to your Next Year's starting SQC.
-          </p>
-        </div>
-      </div>
-    </>
   );
 }
 

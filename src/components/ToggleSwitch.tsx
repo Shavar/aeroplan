@@ -1,0 +1,32 @@
+interface ToggleSwitchProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}
+
+export const ToggleSwitch = ({ label, checked, onChange, disabled = false }: ToggleSwitchProps) => {
+  const handleToggle = () => {
+    if (!disabled) {
+      onChange(!checked);
+    }
+  };
+
+  return (
+    <label className="flex items-center justify-between cursor-pointer">
+      <span className="text-sm font-medium text-gray-700">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={handleToggle}
+        disabled={disabled}
+        className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 ${
+          checked ? "bg-red-600" : "bg-gray-200"
+        } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      >
+        <span className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
+      </button>
+    </label>
+  );
+};
