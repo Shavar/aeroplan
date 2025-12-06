@@ -25,7 +25,9 @@ export const ToggleSwitch = ({ label, checked, onChange, disabled = false }: Tog
           checked ? "bg-red-600" : "bg-gray-200"
         } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
       >
-        <span className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
+        <span
+          className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`}
+        />
       </button>
     </label>
   );

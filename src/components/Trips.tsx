@@ -15,7 +15,15 @@ interface TripListProps {
   onShowInfo: (trip: Trip) => void;
 }
 
-export const Trips: React.FC<TripListProps> = ({ trips, currentSqc, currentAeroplanPoints, onAddTrip, onEditTrip, onDeleteTrip, onShowInfo }) => {
+export const Trips: React.FC<TripListProps> = ({
+  trips,
+  currentSqc,
+  currentAeroplanPoints,
+  onAddTrip,
+  onEditTrip,
+  onDeleteTrip,
+  onShowInfo,
+}) => {
   let cumulativeSqc = currentSqc;
   let cumulativePoints = currentAeroplanPoints;
 

@@ -1,5 +1,12 @@
 export type StatusName = "None" | "Aeroplan 25K" | "Aeroplan 35K" | "Aeroplan 50K" | "Aeroplan 75K" | "Super Elite";
-export type FareName = "Economy Basic" | "Economy Standard" | "Economy Flex" | "Economy Comfort" | "Economy Latitude" | "Premium Economy" | "Business Class";
+export type FareName =
+  | "Economy Basic"
+  | "Economy Standard"
+  | "Economy Flex"
+  | "Economy Comfort"
+  | "Economy Latitude"
+  | "Premium Economy"
+  | "Business Class";
 
 export interface StatusLevel {
   name: StatusName;

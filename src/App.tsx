@@ -1,7 +1,28 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { initializeApp, type FirebaseApp } from "firebase/app";
-import { getAuth, signInWithCustomToken, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, type Auth } from "firebase/auth";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, setLogLevel, type Firestore } from "firebase/firestore";
+import {
+  getAuth,
+  signInWithCustomToken,
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  OAuthProvider,
+  signInWithPopup,
+  signOut,
+  type Auth,
+} from "firebase/auth";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  collection,
+  addDoc,
+  setLogLevel,
+  type Firestore,
+} from "firebase/firestore";
 import type { StatusName, FareName, StatusLevel, YearData, Trip, TripWithCalculations, Totals } from "@/types";
 import { STATUS_LEVELS, FARE_MULTIPLIERS, STATUS_OPTIONS, FARE_OPTIONS } from "@/constants";
 import { calculateTripEarnings, formatNumber } from "@/utils";
@@ -52,9 +73,9 @@ export default function App() {
   // --- Firebase Initialization Effect ---
   useEffect(() => {
     // Declaring these variables in the scope for Firebase
-    const globalFirebaseConfig = (window as any).__firebase_config;
-    const globalAppId = (window as any).__app_id;
-    const globalToken = (window as any).__initial_auth_token;
+    const globalFirebaseConfig = (window as unknown as { __firebase_config?: string }).__firebase_config;
+    const globalAppId = (window as unknown as { __app_id?: string }).__app_id;
+    const globalToken = (window as unknown as { __initial_auth_token?: string }).__initial_auth_token;
 
     const initFirebase = async () => {
       const localAppId = typeof globalAppId !== "undefined" ? globalAppId : null;
@@ -150,7 +171,7 @@ export default function App() {
       const unsubscribe = onSnapshot(
         tripsColRef,
         (snapshot) => {
-          const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id } as Trip));
+          const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
           setTrips(firestoreTrips);
         },
         (error) => {
@@ -227,7 +248,8 @@ export default function App() {
     // Calculate the Head Start Bonus
     // NEW RULE: Bonus only applies if user has premium card AND earned a status (not 'None')
     const earnedStatus = totalsCurrent.achievedStatusName !== "None";
-    const headStartBonus = yearDataCurrent.hasPremiumCard && earnedStatus ? Math.floor(totalsCurrent.totalProjectedSqc * 0.1) : 0;
+    const headStartBonus =
+      yearDataCurrent.hasPremiumCard && earnedStatus ? Math.floor(totalsCurrent.totalProjectedSqc * 0.1) : 0;
 
     // Next year's starting data is current year's final data
     return {
@@ -290,7 +312,8 @@ export default function App() {
   }, [yearDataNext, tripsForNextYear]);
 
   // --- State for current view ---
-  const currentYearData: YearData & { appliedHeadStartBonus?: number } = selectedYear === currentYear ? yearDataCurrent : yearDataNext;
+  const currentYearData: YearData & { appliedHeadStartBonus?: number } =
+    selectedYear === currentYear ? yearDataCurrent : yearDataNext;
   const currentTotals: Totals = selectedYear === currentYear ? totalsCurrent : totalsNext;
   const currentTrips: Trip[] = selectedYear === currentYear ? tripsForCurrentYear : tripsForNextYear;
 
@@ -338,7 +361,11 @@ export default function App() {
           // onSnapshot will handle the 'setTrips' call.
           try {
             for (const trip of tripsToRecalculate) {
-              const { calculatedSqc, calculatedPoints } = calculateTripEarnings(trip.baseFare, trip.fareType, newNextYearStatus);
+              const { calculatedSqc, calculatedPoints } = calculateTripEarnings(
+                trip.baseFare,
+                trip.fareType,
+                newNextYearStatus
+              );
               const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", trip.id);
               await updateDoc(tripRef, {
                 calculatedSqc: calculatedSqc,
@@ -463,9 +490,9 @@ export default function App() {
     try {
       await signInWithPopup(auth, provider);
       // onAuthStateChanged will handle the state updates
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error during Google sign-in:", error);
-      setAuthError(error.message);
+      setAuthError(error instanceof Error ? error.message : "An unknown error occurred");
     }
   };
 
@@ -476,9 +503,9 @@ export default function App() {
     try {
       await signInWithPopup(auth, provider);
       // onAuthStateChanged will handle the state updates
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error during Apple sign-in:", error);
-      setAuthError(error.message);
+      setAuthError(error instanceof Error ? error.message : "An unknown error occurred");
     }
   };
 
@@ -519,10 +546,12 @@ export default function App() {
       try {
         if (editingTrip) {
           const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", editingTrip.id);
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { id, ...tripDataToUpdate } = tripWithYear;
           await updateDoc(tripRef, tripDataToUpdate);
         } else {
           // For new trips, add to firestore. onSnapshot will update state.
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { id, ...dataToAdd } = tripWithYear; // Remove id for addDoc
           const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
           await addDoc(tripsColRef, dataToAdd);
@@ -584,7 +613,11 @@ export default function App() {
           <div className="text-center sm:text-right">
             <h2 className="text-2xl font-bold text-gray-900">Planning for {selectedYear}</h2>
             <div className="flex items-center justify-center sm:justify-end gap-3 mt-1">
-              {!userId && <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">Guest Mode</span>}
+              {!userId && (
+                <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
+                  Guest Mode
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -674,7 +707,9 @@ export default function App() {
       )}
 
       {/* --- Confirm Delete Modal --- */}
-      {confirmingDelete && <ConfirmDeleteModal onCancel={() => setConfirmingDelete(null)} onConfirm={handleDeleteTrip} />}
+      {confirmingDelete && (
+        <ConfirmDeleteModal onCancel={() => setConfirmingDelete(null)} onConfirm={handleDeleteTrip} />
+      )}
 
       {/* --- Settings Modal --- */}
       {isSettingsModalOpen && (
@@ -692,9 +727,13 @@ export default function App() {
       )}
 
       {/* --- NEW Info Modal --- */}
-      {infoTrip && <InfoModal trip={infoTrip} startingStatus={currentYearData.startingStatus} onClose={() => setInfoTrip(null)} />}
+      {infoTrip && (
+        <InfoModal trip={infoTrip} startingStatus={currentYearData.startingStatus} onClose={() => setInfoTrip(null)} />
+      )}
 
-      <footer className="text-center text-sm text-gray-500 py-8 mt-8">Built to track the 2026+ Aeroplan SQC program. Not affiliated with Air Canada.</footer>
+      <footer className="text-center text-sm text-gray-500 py-8 mt-8">
+        Built to track the 2026+ Aeroplan SQC program. Not affiliated with Air Canada.
+      </footer>
     </div>
   );
 }
@@ -711,7 +750,15 @@ interface CurrentStatusHeaderProps {
   currentYear: number;
   appliedHeadStartBonus: number;
 }
-function CurrentStatusHeader({ sqc, points, statusName, onUpdateStatusClick, selectedYear, currentYear, appliedHeadStartBonus }: CurrentStatusHeaderProps) {
+function CurrentStatusHeader({
+  sqc,
+  points,
+  statusName,
+  onUpdateStatusClick,
+  selectedYear,
+  currentYear,
+  appliedHeadStartBonus,
+}: CurrentStatusHeaderProps) {
   const statusLabel = selectedYear === currentYear ? "Current Status" : "Starting Status";
   const sqcLabel = selectedYear === currentYear ? "Current SQC" : "Starting SQC";
   const pointsLabel = selectedYear === currentYear ? "Current Points" : "Starting Points";
@@ -783,7 +830,10 @@ function SettingsModal({
   isEnvAuth,
 }: SettingsModalProps) {
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
       <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b">
           <h2 className="text-xl font-semibold">Settings</h2>
@@ -817,7 +867,9 @@ function SettingsModal({
               </p>
             </div>
           )}
-          {isEnvAuth && <p className="text-sm text-gray-500 mt-4 text-center">You are signed in through your environment.</p>}
+          {isEnvAuth && (
+            <p className="text-sm text-gray-500 mt-4 text-center">You are signed in through your environment.</p>
+          )}
         </div>
 
         <div className="p-6 bg-gray-50 flex justify-end gap-3 rounded-b-lg">
@@ -862,7 +914,12 @@ function StatusTracker({
   return (
     <div className="bg-white p-6 rounded-lg shadow">
       {/* Moved YearToggle here */}
-      <YearToggle currentYear={currentYear} nextYear={nextYear} selectedYear={selectedYear} onSelectYear={onSelectYear} />
+      <YearToggle
+        currentYear={currentYear}
+        nextYear={nextYear}
+        selectedYear={selectedYear}
+        onSelectYear={onSelectYear}
+      />
 
       {/* --- Projected Totals (MOVED BACK) --- */}
       <div className="mt-6 space-y-4">
@@ -894,7 +951,10 @@ function StatusTracker({
             <span>{formatNumber(nextStatusInfo.sqc)} SQC</span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
-            <div className="bg-red-600 h-4 rounded-full transition-all duration-500 ease-out" style={{ width: `${progressToNextStatus}%` }}></div>
+            <div
+              className="bg-red-600 h-4 rounded-full transition-all duration-500 ease-out"
+              style={{ width: `${progressToNextStatus}%` }}
+            ></div>
           </div>
           <div className="text-right text-sm text-gray-600 mt-1">{Math.round(progressToNextStatus)}%</div>
         </div>
@@ -978,7 +1038,10 @@ function TripModal({ trip, currentStatus, onClose, onSave, selectedYear }: TripM
   };
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
       <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         <form onSubmit={handleSubmit}>
           <div className="flex justify-between items-center p-6 border-b">
@@ -1060,7 +1123,9 @@ function TripModal({ trip, currentStatus, onClose, onSave, selectedYear }: TripM
                 className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500"
                 placeholder="0.00"
               />
-              <p className="text-xs text-gray-500 mt-1">Base fare + carrier surcharges. Used to calculate SQC and Points.</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Base fare + carrier surcharges. Used to calculate SQC and Points.
+              </p>
             </div>
           </div>
 
@@ -1104,7 +1169,9 @@ function ConfirmDeleteModal({ onCancel, onConfirm }: ConfirmDeleteModalProps) {
             <div className="ml-4 text-left">
               <h3 className="text-lg leading-6 font-medium text-gray-900">Delete Trip</h3>
               <div className="mt-2">
-                <p className="text-sm text-gray-500">Are you sure you want to delete this trip? This action cannot be undone.</p>
+                <p className="text-sm text-gray-500">
+                  Are you sure you want to delete this trip? This action cannot be undone.
+                </p>
               </div>
             </div>
           </div>
@@ -1143,7 +1210,10 @@ function InfoModal({ trip, startingStatus, onClose }: InfoModalProps) {
   const pointsMultiplier = STATUS_LEVELS[startingStatus]?.pointsMultiplier || 1;
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-20 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b">
           <h2 className="text-xl font-semibold">Trip Calculation</h2>
@@ -1155,7 +1225,13 @@ function InfoModal({ trip, startingStatus, onClose }: InfoModalProps) {
         <div className="p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">{trip.destination}</h3>
           <p className="text-sm text-gray-500 mb-4">
-            {trip.fareType} on {new Date(trip.travelDate).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })}
+            {trip.fareType} on{" "}
+            {new Date(trip.travelDate).toLocaleDateString("en-US", {
+              timeZone: "UTC",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
           </p>
 
           <div className="space-y-4">

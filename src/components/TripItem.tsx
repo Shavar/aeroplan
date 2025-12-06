@@ -15,14 +15,25 @@ interface TripItemProps {
   onShowInfo: (trip: Trip) => void;
 }
 
-export const TripItem: React.FC<TripItemProps> = ({ trip, cumulativeSqc, cumulativePoints, onEdit, onDelete, onShowInfo }) => {
+export const TripItem: React.FC<TripItemProps> = ({
+  trip,
+  cumulativeSqc,
+  cumulativePoints,
+  onEdit,
+  onDelete,
+  onShowInfo,
+}) => {
   return (
     <div className="border border-gray-200 rounded-lg p-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div className="flex-1 mb-3 sm:mb-0">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
-              {new Date(trip.travelDate).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}
+              {new Date(trip.travelDate).toLocaleDateString("en-US", {
+                timeZone: "UTC",
+                month: "short",
+                day: "numeric",
+              })}
             </span>
             <h3 className="text-lg font-semibold text-gray-900">{trip.destination}</h3>
           </div>
@@ -38,13 +49,25 @@ export const TripItem: React.FC<TripItemProps> = ({ trip, cumulativeSqc, cumulat
             <div className="text-xs text-gray-500">Points</div>
           </div>
           <div className="flex gap-1.5">
-            <button onClick={() => onShowInfo(trip)} className="p-2 text-gray-500 hover:text-blue-600" aria-label="Show calculation info">
+            <button
+              onClick={() => onShowInfo(trip)}
+              className="p-2 text-gray-500 hover:text-blue-600"
+              aria-label="Show calculation info"
+            >
               <InfoIcon />
             </button>
-            <button onClick={() => onEdit(trip)} className="p-2 text-gray-500 hover:text-blue-600" aria-label="Edit trip">
+            <button
+              onClick={() => onEdit(trip)}
+              className="p-2 text-gray-500 hover:text-blue-600"
+              aria-label="Edit trip"
+            >
               <EditIcon />
             </button>
-            <button onClick={() => onDelete(trip.id)} className="p-2 text-gray-500 hover:text-red-600" aria-label="Delete trip">
+            <button
+              onClick={() => onDelete(trip.id)}
+              className="p-2 text-gray-500 hover:text-red-600"
+              aria-label="Delete trip"
+            >
               <TrashIcon />
             </button>
           </div>

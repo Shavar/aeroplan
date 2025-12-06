@@ -11,7 +11,8 @@ interface YearToggleProps {
 }
 
 export const YearToggle: React.FC<YearToggleProps> = ({ currentYear, nextYear, selectedYear, onSelectYear }) => {
-  const baseClasses = "w-full text-center px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2";
+  const baseClasses =
+    "w-full text-center px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2";
   const activeClasses = "bg-red-600 text-white shadow";
   const inactiveClasses = "bg-white text-gray-700 hover:bg-gray-50";
 
@@ -23,7 +24,10 @@ export const YearToggle: React.FC<YearToggleProps> = ({ currentYear, nextYear, s
       >
         {currentYear} Plan
       </button>
-      <button onClick={() => onSelectYear(nextYear)} className={`${baseClasses} rounded-r-lg ${selectedYear === nextYear ? activeClasses : inactiveClasses}`}>
+      <button
+        onClick={() => onSelectYear(nextYear)}
+        className={`${baseClasses} rounded-r-lg ${selectedYear === nextYear ? activeClasses : inactiveClasses}`}
+      >
         {nextYear} Plan
       </button>
     </div>

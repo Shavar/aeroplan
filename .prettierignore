@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Cache directories
+.vite/
+.eslintcache
+
+# Generated files
+*.d.ts
+
+# Package lock files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

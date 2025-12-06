@@ -7,7 +7,11 @@ import { STATUS_LEVELS, FARE_MULTIPLIERS } from "@/constants";
  * @param {string} currentStatus - The user's *starting* status for the year.
  * @returns {{calculatedSqc: number, calculatedPoints: number}}
  */
-export const calculateTripEarnings = (baseFare: number, fareType: FareName, currentStatus: StatusName): CalculatedTripFields => {
+export const calculateTripEarnings = (
+  baseFare: number,
+  fareType: FareName,
+  currentStatus: StatusName
+): CalculatedTripFields => {
   const sqcMultiplier = FARE_MULTIPLIERS[fareType] || 0;
   const pointsMultiplier = STATUS_LEVELS[currentStatus]?.pointsMultiplier || 1;
 

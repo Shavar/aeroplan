@@ -16,8 +16,15 @@ interface CurrentStatusFormProps {
   currentYear: number;
 }
 
-export const CurrentStatusForm = ({ currentYearData, onStartingDataChange, selectedYear, isEditable, currentYear }: CurrentStatusFormProps) => {
-  const { startingStatus, startingSqc, startingAeroplanPoints, hasPremiumCard, appliedHeadStartBonus } = currentYearData;
+export const CurrentStatusForm = ({
+  currentYearData,
+  onStartingDataChange,
+  selectedYear,
+  isEditable,
+  currentYear,
+}: CurrentStatusFormProps) => {
+  const { startingStatus, startingSqc, startingAeroplanPoints, hasPremiumCard, appliedHeadStartBonus } =
+    currentYearData;
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     if (!isEditable) return;
@@ -39,7 +46,8 @@ export const CurrentStatusForm = ({ currentYearData, onStartingDataChange, selec
     onStartingDataChange({ ...currentYearData, hasPremiumCard: isChecked });
   };
 
-  const inputClasses = "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500";
+  const inputClasses =
+    "w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-red-500 focus:border-red-500";
   const disabledClasses = "bg-gray-100 cursor-not-allowed";
   const showBonusIndicator = !isEditable && appliedHeadStartBonus && appliedHeadStartBonus > 0;
 
@@ -69,7 +77,9 @@ export const CurrentStatusForm = ({ currentYearData, onStartingDataChange, selec
               </option>
             ))}
           </select>
-          <p className="text-xs text-gray-500 mt-1">Your starting status determines your Aeroplan points multiplier for {selectedYear}.</p>
+          <p className="text-xs text-gray-500 mt-1">
+            Your starting status determines your Aeroplan points multiplier for {selectedYear}.
+          </p>
         </div>
         <div>
           <label htmlFor="currentSqc" className="block text-sm font-medium text-gray-700 mb-1">
@@ -112,9 +122,15 @@ export const CurrentStatusForm = ({ currentYearData, onStartingDataChange, selec
 
         {/* --- NEW Toggle Switch --- */}
         <div className="border-t pt-4 mt-4">
-          <ToggleSwitch label="Aeroplan Premium Credit Card" checked={hasPremiumCard || false} onChange={handleCardToggle} disabled={!isEditable} />
+          <ToggleSwitch
+            label="Aeroplan Premium Credit Card"
+            checked={hasPremiumCard || false}
+            onChange={handleCardToggle}
+            disabled={!isEditable}
+          />
           <p className="text-xs text-gray-500 mt-2">
-            If enabled, and you earn an Elite Status this year, a 10% bonus (based on your total projected SQC) will be added to your Next Year's starting SQC.
+            If enabled, and you earn an Elite Status this year, a 10% bonus (based on your total projected SQC) will be
+            added to your Next Year's starting SQC.
           </p>
         </div>
       </div>
