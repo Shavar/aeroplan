@@ -1,16 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { initializeApp, type FirebaseApp } from "firebase/app";
-import {
-  getAuth,
-  signInAnonymously,
-  signInWithCustomToken,
-  onAuthStateChanged,
-  GoogleAuthProvider,
-  OAuthProvider,
-  signInWithPopup,
-  signOut,
-  type Auth,
-} from "firebase/auth";
+import { getAuth, signInWithCustomToken, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, type Auth } from "firebase/auth";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, setLogLevel, type Firestore } from "firebase/firestore";
 
 // --- Type Definitions ---
@@ -221,27 +211,11 @@ const AlertTriangleIcon: React.FC = () => (
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
+    className="h-6 w-6 text-red-600"
   >
     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
     <line x1="12" y1="9" x2="12" y2="13" />
     <line x1="12" y1="17" x2="12.01" y2="17" />
-  </svg>
-);
-
-const CogIcon: React.FC = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.11-.19-.38-.25-.59-.1l-2.4 1c-.46-.35-.98-.64-1.54-.86L14.05 2.5c-.04-.23-.25-.4-.49-.4h-3.84c-.24 0-.45.17-.49.4L8.78 4.64c-.56.22-1.08.5-1.54.86l-2.4-1c-.21-.15-.48-.09-.59.1L2.33 7.9c-.11.19-.06.46.12.61l2.03 1.58c-.04.3-.06.61-.06.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.11.19.38.25.59.1l2.4-1c.46.35.98.64 1.54.86L9.95 21.5c.04.23.25.4.49.4h3.84c.24 0 .45-.17.49-.4l.54-2.64c.56-.22 1.08-.5 1.54-.86l2.4 1c.21.15.48-.09.59-.1l1.92-3.32c.11-.19.06.46-.12-.61l-2.03-1.58z" />
-    <circle cx="12" cy="12" r="3" />
   </svg>
 );
 
@@ -385,7 +359,7 @@ export default function App() {
         const app: FirebaseApp = initializeApp(firebaseConfig);
         const authInstance: Auth = getAuth(app);
         const dbInstance: Firestore = getFirestore(app);
-        setLogLevel("Debug");
+        setLogLevel("debug");
         setAuth(authInstance);
         setDb(dbInstance);
 
@@ -833,7 +807,8 @@ export default function App() {
       try {
         if (editingTrip) {
           const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", editingTrip.id);
-          await updateDoc(tripRef, tripWithYear);
+          const { id, ...tripDataToUpdate } = tripWithYear;
+          await updateDoc(tripRef, tripDataToUpdate);
         } else {
           // For new trips, add to firestore. onSnapshot will update state.
           const { id, ...dataToAdd } = tripWithYear; // Remove id for addDoc
@@ -904,7 +879,7 @@ export default function App() {
       </header>
 
       {/* --- Sign-In Bar --- */}
-      {!userId && !envProvidedAuth && storageMode !== "loading" && (
+      {!userId && !envProvidedAuth && storageMode === "local" && (
         <div className="bg-gray-800 text-white">
           <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-sm text-center sm:text-left">Sign in to save your data to the cloud.</p>
@@ -1670,7 +1645,7 @@ function ConfirmDeleteModal({ onCancel, onConfirm }: ConfirmDeleteModalProps) {
         <div className="p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
-              <AlertTriangleIcon className="h-6 w-6 text-red-600" />
+              <AlertTriangleIcon />
             </div>
             <div className="ml-4 text-left">
               <h3 className="text-lg leading-6 font-medium text-gray-900">Delete Trip</h3>
