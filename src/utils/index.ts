@@ -1,5 +1,5 @@
-import type { StatusName, FareName, CalculatedTripFields } from "../types";
-import { STATUS_LEVELS, FARE_MULTIPLIERS } from "../constants";
+import type { StatusName, FareName, CalculatedTripFields } from "@/types";
+import { STATUS_LEVELS, FARE_MULTIPLIERS } from "@/constants";
 /**
  * Calculates the SQC and Aeroplan points earned for a single trip.
  * @param {number} baseFare - The "Air transportation charges".

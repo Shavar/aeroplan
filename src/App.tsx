@@ -2,10 +2,10 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, signInWithCustomToken, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, type Auth } from "firebase/auth";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, setLogLevel, type Firestore } from "firebase/firestore";
-import type { StatusName, FareName, StatusLevel, YearData, Trip, TripWithCalculations, Totals } from "./types";
-import { STATUS_LEVELS, FARE_MULTIPLIERS, STATUS_OPTIONS, FARE_OPTIONS } from "./constants";
-import { calculateTripEarnings, formatNumber } from "./utils";
-import { CurrentStatusForm } from "./components";
+import type { StatusName, FareName, StatusLevel, YearData, Trip, TripWithCalculations, Totals } from "@/types";
+import { STATUS_LEVELS, FARE_MULTIPLIERS, STATUS_OPTIONS, FARE_OPTIONS } from "@/constants";
+import { calculateTripEarnings, formatNumber } from "@/utils";
+import { CurrentStatusForm } from "@/components";
 
 const DEFAULT_YEAR_DATA: YearData = {
   startingStatus: "None",

@@ -1,8 +1,8 @@
 import React from "react";
-import type { StatusName, YearData } from "../types";
-import { STATUS_OPTIONS } from "../constants";
-import { formatNumber } from "../utils";
-import { ToggleSwitch } from "../components";
+import type { StatusName, YearData } from "@/types";
+import { STATUS_OPTIONS } from "@/constants";
+import { formatNumber } from "@/utils";
+import { ToggleSwitch } from "@/components";
 
 /**
  * Form for setting current status and SQC for the selected year.

@@ -1,4 +1,4 @@
-import type { StatusName, FareName, StatusLevel } from "../types";
+import type { StatusName, FareName, StatusLevel } from "@/types";
 
 // Type for the STATUS_LEVELS constant
 export const STATUS_LEVELS: Record<StatusName, StatusLevel> = {
