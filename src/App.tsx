@@ -1,16 +1,23 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "firebase/firestore";
 import type { StatusName, YearData, Trip, TripWithCalculations, Totals } from "@/types";
-import { STATUS_LEVELS, STATUS_OPTIONS, DEFAULT_YEAR_DATA } from "@/constants";
-import { calculateTripEarnings } from "@/utils";
+import { DEFAULT_YEAR_DATA } from "@/constants";
+import {
+  calculateTripEarnings,
+  filterTripsByYear,
+  sortTripsByDate,
+  calculateYearTotals,
+  calculateNextYearData,
+  loadYearDataFromLocal,
+  loadTripsFromLocal,
+  saveYearDataToLocal,
+  saveTripsToLocal,
+} from "@/utils";
 import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
 import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import ACLogo from "@/assets/ac_logo.svg";
 
-/**
- * Main application component.
- */
 const App: React.FC = () => {
   // --- Dynamic Year Setup ---
   const currentYear = useMemo<number>(() => new Date().getFullYear(), []); // e.g., 2025
@@ -63,21 +70,9 @@ const App: React.FC = () => {
       // 1. Load from LocalStorage
       if (storageMode === "local") {
         console.log("Loading data from LocalStorage...");
-        const localData = localStorage.getItem(`aeroplanData_${currentYear}`);
         if (isMounted) {
-          if (localData) {
-            setYearDataCurrent(JSON.parse(localData) as YearData);
-          } else {
-            setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
-          }
-        }
-        const localTrips = localStorage.getItem("aeroplanTrips");
-        if (isMounted) {
-          if (localTrips) {
-            setTrips(JSON.parse(localTrips) as Trip[]);
-          } else {
-            setTrips([]);
-          }
+          setYearDataCurrent(loadYearDataFromLocal(currentYear));
+          setTrips(loadTripsFromLocal());
         }
       }
 
@@ -130,125 +125,25 @@ const App: React.FC = () => {
 
   // Filter trips for each year
   const tripsForCurrentYear = useMemo<Trip[]>(() => {
-    return trips.filter((t) => t.year === currentYear);
+    return filterTripsByYear(trips, currentYear);
   }, [trips, currentYear]);
 
   const tripsForNextYear = useMemo<Trip[]>(() => {
-    return trips.filter((t) => t.year === nextYear);
+    return filterTripsByYear(trips, nextYear);
   }, [trips, nextYear]);
 
   // --- Current Year Calculations ---
   const totalsCurrent = useMemo<Totals>(() => {
-    const tripsSqc = tripsForCurrentYear.reduce((sum, trip) => sum + (trip.calculatedSqc || 0), 0);
-    const totalProjectedSqc = (Number(yearDataCurrent.startingSqc) || 0) + tripsSqc;
-
-    const tripsPoints = tripsForCurrentYear.reduce((sum, trip) => sum + (trip.calculatedPoints || 0), 0);
-    const totalProjectedPoints = (Number(yearDataCurrent.startingAeroplanPoints) || 0) + tripsPoints;
-
-    let achievedStatusName: StatusName = "None";
-    for (const statusName of STATUS_OPTIONS) {
-      if (totalProjectedSqc >= STATUS_LEVELS[statusName].sqc) {
-        achievedStatusName = statusName;
-      } else {
-        break;
-      }
-    }
-
-    // --- UPDATED Progress Bar Logic ---
-    // 1. Get info based on the STARTING status
-    const achievedStatusInfo = STATUS_LEVELS[achievedStatusName];
-    const nextStatusInfo = STATUS_LEVELS[achievedStatusInfo.next];
-
-    let progressToNextStatus = 0;
-    if (achievedStatusName === "Super Elite") {
-      progressToNextStatus = 100;
-    } else {
-      const currentLevelSqc = achievedStatusInfo.sqc;
-      const nextLevelSqc = nextStatusInfo.sqc;
-      const sqcNeededForThisTier = nextLevelSqc - currentLevelSqc;
-      const sqcEarnedInThisTier = totalProjectedSqc - currentLevelSqc;
-      if (sqcNeededForThisTier > 0) {
-        progressToNextStatus = Math.max(0, Math.min(100, (sqcEarnedInThisTier / sqcNeededForThisTier) * 100));
-      } else {
-        progressToNextStatus = 100;
-      }
-    }
-
-    return {
-      totalProjectedSqc,
-      totalProjectedPoints,
-      achievedStatusName,
-      achievedStatusInfo,
-      nextStatusInfo,
-      progressToNextStatus,
-    };
+    return calculateYearTotals(yearDataCurrent, tripsForCurrentYear);
   }, [yearDataCurrent, tripsForCurrentYear]);
 
   // --- Next Year Calculations (Derived from Current Year) ---
   const yearDataNext = useMemo<YearData & { appliedHeadStartBonus: number }>(() => {
-    // Calculate the Head Start Bonus,only applies if user has premium card AND earned a status (not 'None')
-    const earnedStatus = totalsCurrent.achievedStatusName !== "None";
-    const headStartBonus =
-      yearDataCurrent.hasPremiumCard && earnedStatus ? Math.floor(totalsCurrent.totalProjectedSqc * 0.1) : 0;
-
-    // Next year's starting data is current year's final data
-    return {
-      startingStatus: totalsCurrent.achievedStatusName,
-      startingSqc: 0 + headStartBonus, // SQC resets + bonus
-      startingAeroplanPoints: totalsCurrent.totalProjectedPoints, // Points roll over
-      hasPremiumCard: yearDataCurrent.hasPremiumCard, // Default next year's card status to current
-      appliedHeadStartBonus: headStartBonus, // <-- Pass the bonus amount
-    };
-  }, [totalsCurrent, yearDataCurrent.hasPremiumCard]); // Dependencies are correct
+    return calculateNextYearData(totalsCurrent, yearDataCurrent.hasPremiumCard);
+  }, [totalsCurrent, yearDataCurrent.hasPremiumCard]);
 
   const totalsNext = useMemo<Totals>(() => {
-    const tripsSqc = tripsForNextYear.reduce((sum, trip) => sum + (trip.calculatedSqc || 0), 0);
-    const totalProjectedSqc = (Number(yearDataNext.startingSqc) || 0) + tripsSqc;
-
-    const tripsPoints = tripsForNextYear.reduce((sum, trip) => sum + (trip.calculatedPoints || 0), 0);
-    const totalProjectedPoints = (Number(yearDataNext.startingAeroplanPoints) || 0) + tripsPoints;
-
-    let achievedStatusName: StatusName = "None";
-    for (const statusName of STATUS_OPTIONS) {
-      if (totalProjectedSqc >= STATUS_LEVELS[statusName].sqc) {
-        achievedStatusName = statusName;
-      } else {
-        break;
-      }
-    }
-
-    // --- UPDATED Progress Bar Logic ---
-    // 1. Get info based on the STARTING status for *next year*
-    const achievedStatusInfo = STATUS_LEVELS[achievedStatusName];
-    const nextStatusInfo = STATUS_LEVELS[achievedStatusInfo.next]; // This is the target
-
-    let progressToNextStatus = 0;
-    if (achievedStatusName === "Super Elite") {
-      progressToNextStatus = 100;
-    } else {
-      const currentLevelSqc = achievedStatusInfo.sqc;
-      const nextLevelSqc = nextStatusInfo.sqc;
-
-      const sqcNeededForThisTier = nextLevelSqc - currentLevelSqc;
-      const sqcEarnedInThisTier = totalProjectedSqc - currentLevelSqc; // totalProjectedSqc for *next year*
-
-      if (sqcNeededForThisTier > 0) {
-        progressToNextStatus = Math.max(0, Math.min(100, (sqcEarnedInThisTier / sqcNeededForThisTier) * 100));
-      } else {
-        progressToNextStatus = 100;
-      }
-    }
-
-    // --- Original variables needed for other parts of UI ---
-
-    return {
-      totalProjectedSqc,
-      totalProjectedPoints,
-      achievedStatusName,
-      achievedStatusInfo,
-      nextStatusInfo: nextStatusInfo, // <-- PASS THE CORRECT ONE
-      progressToNextStatus,
-    };
+    return calculateYearTotals(yearDataNext, tripsForNextYear);
   }, [yearDataNext, tripsForNextYear]);
 
   // --- State for current view ---
@@ -258,7 +153,7 @@ const App: React.FC = () => {
   const currentTrips: Trip[] = selectedYear === currentYear ? tripsForCurrentYear : tripsForNextYear;
 
   const sortedTripsForYear = useMemo<Trip[]>(() => {
-    return [...currentTrips].sort((a, b) => new Date(a.travelDate).getTime() - new Date(b.travelDate).getTime());
+    return sortTripsByDate(currentTrips);
   }, [currentTrips]);
 
   // --- NEW: Effect to recalculate next year's trips when status rolls over ---
@@ -294,7 +189,7 @@ const App: React.FC = () => {
             return trip;
           });
           setTrips(newTrips);
-          localStorage.setItem("aeroplanTrips", JSON.stringify(newTrips));
+          saveTripsToLocal(newTrips);
           console.log(`Recalculated ${tripsToRecalculate.length} trips in LocalStorage.`);
         } else if (storageMode === "firestore" && userId && db) {
           // For Firestore, we just update the docs.
@@ -347,7 +242,7 @@ const App: React.FC = () => {
 
     if (storageMode === "local") {
       // --- LocalStorage Logic ---
-      localStorage.setItem(`aeroplanData_${currentYear}`, JSON.stringify(newData));
+      saveYearDataToLocal(currentYear, newData);
 
       if (statusChanged) {
         console.log(`Status changed. Recalculating points for ${currentYear} (LocalStorage)...`);
@@ -365,7 +260,7 @@ const App: React.FC = () => {
 
         // Update trips state and persist to local storage
         setTrips(newTrips);
-        localStorage.setItem("aeroplanTrips", JSON.stringify(newTrips));
+        saveTripsToLocal(newTrips);
       }
     } else if (storageMode === "firestore" && userId && db) {
       // --- Firestore Logic ---
@@ -442,13 +337,13 @@ const App: React.FC = () => {
     handleCloseModal();
 
     if (storageMode === "local") {
-      let allTrips = JSON.parse(localStorage.getItem("aeroplanTrips") || "[]") as Trip[];
+      let allTrips = loadTripsFromLocal();
       if (editingTrip) {
         allTrips = allTrips.map((t) => (t.id === editingTrip.id ? tripWithYear : t));
       } else {
         allTrips.push(tripWithYear);
       }
-      localStorage.setItem("aeroplanTrips", JSON.stringify(allTrips));
+      saveTripsToLocal(allTrips);
       setTrips(allTrips); // Manually update state for local
     } else if (storageMode === "firestore" && userId && db) {
       try {
@@ -470,9 +365,6 @@ const App: React.FC = () => {
     }
   };
 
-  /**
-   * Deletes a trip.
-   */
   const handleDeleteTrip = async () => {
     const tripIdToDelete = confirmingDelete;
     setConfirmingDelete(null); // Close modal
@@ -480,9 +372,9 @@ const App: React.FC = () => {
     if (!tripIdToDelete) return;
 
     if (storageMode === "local") {
-      let allTrips = JSON.parse(localStorage.getItem("aeroplanTrips") || "[]") as Trip[];
+      let allTrips = loadTripsFromLocal();
       allTrips = allTrips.filter((t) => t.id !== tripIdToDelete);
-      localStorage.setItem("aeroplanTrips", JSON.stringify(allTrips));
+      saveTripsToLocal(allTrips);
       setTrips(allTrips); // Manually update state
     } else if (storageMode === "firestore" && userId && db) {
       try {
