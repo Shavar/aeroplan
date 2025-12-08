@@ -6,6 +6,7 @@ import { calculateTripEarnings } from "@/utils";
 import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
 import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
+import ACLogo from "@/assets/ac_logo.svg";
 
 /**
  * Main application component.
@@ -513,9 +514,8 @@ const App: React.FC = () => {
         <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="text-red-600">
-              <PlaneIcon />
+              <img src={ACLogo} alt="Air Canada Logo" width={60} height={60} />
             </span>
-            <h1 className="text-2xl font-bold text-gray-900">Aeroplan SQC Planner</h1>
           </div>
           <div className="text-center sm:text-right">
             <h2 className="text-2xl font-bold text-gray-900">Planning for {selectedYear}</h2>
