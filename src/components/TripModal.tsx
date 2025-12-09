@@ -1,18 +1,17 @@
 import React, { useState } from "react";
-import type { TripWithCalculations, Trip, StatusName, FareName } from "@/types";
+import type { TripWithCalculations, Trip, FareName } from "@/types";
 import { FARE_OPTIONS } from "@/constants";
 import { XIcon } from "@/icons";
 import { calculateTripEarnings } from "@/utils";
+import { useAppState, useData } from "@/contexts";
 
 /**
  * Modal form for adding or editing a trip.
  */
 interface TripModalProps {
   trip: Trip | null;
-  currentStatus: StatusName;
   onClose: () => void;
   onSave: (trip: TripWithCalculations) => void;
-  selectedYear: number;
 }
 interface TripModalState {
   destination: string;
@@ -21,7 +20,11 @@ interface TripModalState {
   baseFare: string | number;
 }
 
-export const TripModal: React.FC<TripModalProps> = ({ trip, currentStatus, onClose, onSave, selectedYear }) => {
+export const TripModal: React.FC<TripModalProps> = ({ trip, onClose, onSave }) => {
+  const { selectedYear } = useAppState();
+  const { currentYearData } = useData();
+  const currentStatus = currentYearData.startingStatus;
+
   const getTodayString = () => new Date().toISOString().split("T")[0];
 
   const getDefaultDate = () => {

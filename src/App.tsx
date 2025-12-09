@@ -16,14 +16,11 @@ import {
 import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
 import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
+import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
 import ACLogo from "@/assets/ac_logo.svg";
 
-const App: React.FC = () => {
-  // --- Dynamic Year Setup ---
-  const currentYear = useMemo<number>(() => new Date().getFullYear(), []); // e.g., 2025
-  const nextYear = currentYear + 1; // e.g., 2026
-
-  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+const AppContent: React.FC = () => {
+  const { currentYear, nextYear, selectedYear } = useAppState();
 
   // --- App Data State ---
   // Store starting data ONLY for the base year (currentYear)
@@ -224,10 +221,6 @@ const App: React.FC = () => {
 
   // --- Event Handlers (CRUD) ---
 
-  const handleSelectYear = (year: number) => {
-    setSelectedYear(year);
-  };
-
   /**
    * Saves changes to the starting data for the current year.
    * UPDATED: Now recalculates points for all trips if status changes.
@@ -401,137 +394,121 @@ const App: React.FC = () => {
 
   // --- Render Main App ---
   return (
-    <div className="min-h-screen bg-gray-100 font-sans text-gray-800">
-      <header className="bg-white shadow-sm">
-        <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="text-red-600">
-              <img src={ACLogo} alt="Air Canada Logo" width={60} height={60} />
-            </span>
-          </div>
-          <div className="text-center sm:text-right">
-            <h2 className="text-2xl font-bold text-gray-900">Planning for {selectedYear}</h2>
-            <div className="flex items-center justify-center sm:justify-end gap-3 mt-1">
-              {!userId && (
-                <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
-                  Guest Mode
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* --- Sign-In Bar --- */}
-      {!userId && !envProvidedAuth && storageMode === "local" && (
-        <div className="bg-gray-800 text-white">
-          <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-sm text-center sm:text-left">Sign in to save your data to the cloud.</p>
+    <DataProvider
+      yearDataCurrent={yearDataCurrent}
+      yearDataNext={yearDataNext}
+      trips={trips}
+      tripsForCurrentYear={tripsForCurrentYear}
+      tripsForNextYear={tripsForNextYear}
+      sortedTripsForYear={sortedTripsForYear}
+      totalsCurrent={totalsCurrent}
+      totalsNext={totalsNext}
+      currentYearData={currentYearData}
+      currentTotals={currentTotals}
+      currentTrips={currentTrips}
+    >
+      <div className="min-h-screen bg-gray-100 font-sans text-gray-800">
+        <header className="bg-white shadow-sm">
+          <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <button
-                onClick={handleGoogleSignIn}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500"
-              >
-                <GoogleIcon />
-                Sign in with Google
-              </button>
-              <button
-                onClick={handleAppleSignIn}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-black text-white text-sm font-medium rounded-md shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white"
-              >
-                <AppleIcon />
-                Sign in with Apple
-              </button>
+              <span className="text-red-600">
+                <img src={ACLogo} alt="Air Canada Logo" width={60} height={60} />
+              </span>
+            </div>
+            <div className="text-center sm:text-right">
+              <h2 className="text-2xl font-bold text-gray-900">Planning for {selectedYear}</h2>
+              <div className="flex items-center justify-center sm:justify-end gap-3 mt-1">
+                {!userId && (
+                  <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
+                    Guest Mode
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          {authError && <p className="text-center text-red-400 text-xs pb-2">{authError}</p>}
-        </div>
-      )}
+        </header>
 
-      <main className="container mx-auto max-w-5xl p-4 mt-6">
-        {/* --- NEW Current Status Header --- */}
-        <Header
-          statusName={currentYearData.startingStatus}
-          sqc={Number(currentYearData.startingSqc) || 0}
-          points={Number(currentYearData.startingAeroplanPoints) || 0}
-          onUpdateStatusClick={handleOpenSettingsModal}
-          selectedYear={selectedYear}
-          currentYear={currentYear}
-          appliedHeadStartBonus={currentYearData.appliedHeadStartBonus || 0}
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-          {/* --- Left Column: Status & Progress --- */}
-          <div className="md:col-span-1 space-y-6">
-            <StatusTracker
-              // Pass projected totals
-              totalProjectedSqc={currentTotals.totalProjectedSqc}
-              totalProjectedPoints={currentTotals.totalProjectedPoints}
-              achievedStatusName={currentTotals.achievedStatusName}
-              // Pass progress bar info
-              nextStatusInfo={currentTotals.nextStatusInfo}
-              progressToNextStatus={currentTotals.progressToNextStatus}
-              // Pass toggle props
-              currentYear={currentYear}
-              nextYear={nextYear}
-              selectedYear={selectedYear}
-              onSelectYear={handleSelectYear}
-            />
+        {/* --- Sign-In Bar --- */}
+        {!userId && !envProvidedAuth && storageMode === "local" && (
+          <div className="bg-gray-800 text-white">
+            <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-sm text-center sm:text-left">Sign in to save your data to the cloud.</p>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleGoogleSignIn}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500"
+                >
+                  <GoogleIcon />
+                  Sign in with Google
+                </button>
+                <button
+                  onClick={handleAppleSignIn}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-black text-white text-sm font-medium rounded-md shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white"
+                >
+                  <AppleIcon />
+                  Sign in with Apple
+                </button>
+              </div>
+            </div>
+            {authError && <p className="text-center text-red-400 text-xs pb-2">{authError}</p>}
           </div>
+        )}
 
-          {/* --- Right Column: Trips --- */}
-          <div className="md:col-span-2">
-            <Trips
-              trips={sortedTripsForYear}
-              currentSqc={Number(currentYearData.startingSqc) || 0}
-              currentAeroplanPoints={Number(currentYearData.startingAeroplanPoints) || 0}
-              onAddTrip={() => handleOpenModal(null)}
-              onEditTrip={handleOpenModal}
-              onDeleteTrip={(id) => setConfirmingDelete(id)}
-              onShowInfo={setInfoTrip} // Pass handler
-            />
+        <main className="container mx-auto max-w-5xl p-4 mt-6">
+          {/* --- NEW Current Status Header --- */}
+          <Header onUpdateStatusClick={handleOpenSettingsModal} />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+            {/* --- Left Column: Status & Progress --- */}
+            <div className="md:col-span-1 space-y-6">
+              <StatusTracker />
+            </div>
+
+            {/* --- Right Column: Trips --- */}
+            <div className="md:col-span-2">
+              <Trips
+                onAddTrip={() => handleOpenModal(null)}
+                onEditTrip={handleOpenModal}
+                onDeleteTrip={(id) => setConfirmingDelete(id)}
+                onShowInfo={setInfoTrip}
+              />
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* --- Add/Edit Trip Modal --- */}
-      {isModalOpen && (
-        <TripModal
-          trip={editingTrip}
-          currentStatus={currentYearData.startingStatus}
-          onClose={handleCloseModal}
-          onSave={handleSaveTrip}
-          selectedYear={selectedYear}
-        />
-      )}
+        {/* --- Add/Edit Trip Modal --- */}
+        {isModalOpen && <TripModal trip={editingTrip} onClose={handleCloseModal} onSave={handleSaveTrip} />}
 
-      {/* --- Confirm Delete Modal --- */}
-      {confirmingDelete && <ConfirmDelete onCancel={() => setConfirmingDelete(null)} onConfirm={handleDeleteTrip} />}
+        {/* --- Confirm Delete Modal --- */}
+        {confirmingDelete && <ConfirmDelete onCancel={() => setConfirmingDelete(null)} onConfirm={handleDeleteTrip} />}
 
-      {/* --- Settings Modal --- */}
-      {isSettingsModalOpen && (
-        <Settings
-          onClose={handleCloseSettingsModal}
-          currentYearData={currentYearData}
-          onStartingDataChange={handleStartingDataChange}
-          selectedYear={selectedYear}
-          isEditable={selectedYear === currentYear}
-          currentYear={currentYear}
-          onSignOut={handleSignOut}
-          isLoggedIn={!!userId}
-          isEnvAuth={envProvidedAuth}
-        />
-      )}
+        {/* --- Settings Modal --- */}
+        {isSettingsModalOpen && (
+          <Settings
+            onClose={handleCloseSettingsModal}
+            onStartingDataChange={handleStartingDataChange}
+            onSignOut={handleSignOut}
+            userId={userId}
+            envProvidedAuth={envProvidedAuth}
+          />
+        )}
 
-      {/* --- NEW Info Modal --- */}
-      {infoTrip && (
-        <InfoModal trip={infoTrip} startingStatus={currentYearData.startingStatus} onClose={() => setInfoTrip(null)} />
-      )}
+        {/* --- Info Modal --- */}
+        {infoTrip && <InfoModal trip={infoTrip} onClose={() => setInfoTrip(null)} />}
 
-      <footer className="text-center text-sm text-gray-500 py-8 mt-8">
-        Built to track the 2026+ Aeroplan SQC program. Not affiliated with Air Canada.
-      </footer>
-    </div>
+        <footer className="text-center text-sm text-gray-500 py-8 mt-8">
+          Built to track the 2026+ Aeroplan SQC program. Not affiliated with Air Canada.
+        </footer>
+      </div>
+    </DataProvider>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <AppStateProvider>
+      <AppContent />
+    </AppStateProvider>
   );
 };
 

@@ -22,13 +22,13 @@ export const YearToggle: React.FC<YearToggleProps> = ({ currentYear, nextYear, s
         onClick={() => onSelectYear(currentYear)}
         className={`${baseClasses} rounded-l-lg ${selectedYear === currentYear ? activeClasses : inactiveClasses}`}
       >
-        {currentYear} Plan
+        {currentYear}
       </button>
       <button
         onClick={() => onSelectYear(nextYear)}
         className={`${baseClasses} rounded-r-lg ${selectedYear === nextYear ? activeClasses : inactiveClasses}`}
       >
-        {nextYear} Plan
+        {nextYear}
       </button>
     </div>
   );

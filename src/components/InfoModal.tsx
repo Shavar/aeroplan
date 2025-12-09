@@ -1,19 +1,22 @@
 import React from "react";
-import type { Trip, StatusName } from "@/types";
+import type { Trip } from "@/types";
 import { formatNumber } from "@/utils";
 import { XIcon } from "@/icons";
 import { FARE_MULTIPLIERS, STATUS_LEVELS } from "@/constants";
+import { useData } from "@/contexts";
 
 /**
  * NEW: Modal to show calculation details for a trip.
  */
 interface InfoModalProps {
   trip: Trip;
-  startingStatus: StatusName;
   onClose: () => void;
 }
 
-export const InfoModal: React.FC<InfoModalProps> = ({ trip, startingStatus, onClose }) => {
+export const InfoModal: React.FC<InfoModalProps> = ({ trip, onClose }) => {
+  const { currentYearData } = useData();
+  const startingStatus = currentYearData.startingStatus;
+
   const sqcMultiplier = FARE_MULTIPLIERS[trip.fareType] || 0;
   const pointsMultiplier = STATUS_LEVELS[startingStatus]?.pointsMultiplier || 1;
 

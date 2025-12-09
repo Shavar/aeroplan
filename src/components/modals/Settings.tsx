@@ -2,33 +2,31 @@ import React from "react";
 import type { YearData } from "@/types";
 import { CurrentStatusForm } from "@/components";
 import { XIcon } from "@/icons";
+import { useAppState, useData } from "@/contexts";
 
 /**
  * NEW Modal component for settings.
  */
 interface SettingsProps {
   onClose: () => void;
-  currentYearData: YearData & { appliedHeadStartBonus?: number };
   onStartingDataChange: (newData: YearData) => void;
-  selectedYear: number;
-  isEditable: boolean;
-  currentYear: number;
   onSignOut: () => void;
-  isLoggedIn: boolean;
-  isEnvAuth: boolean;
+  userId: string | null;
+  envProvidedAuth: boolean;
 }
 
 export const Settings: React.FC<SettingsProps> = ({
   onClose,
-  currentYearData,
   onStartingDataChange,
-  selectedYear,
-  isEditable,
-  currentYear,
   onSignOut,
-  isLoggedIn,
-  isEnvAuth,
+  userId,
+  envProvidedAuth,
 }) => {
+  const { selectedYear, currentYear } = useAppState();
+  const { currentYearData } = useData();
+  const isEditable = selectedYear === currentYear;
+  const isLoggedIn = !!userId;
+
   return (
     <div
       className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
@@ -53,7 +51,7 @@ export const Settings: React.FC<SettingsProps> = ({
           />
 
           {/* Sign Out Button */}
-          {isLoggedIn && !isEnvAuth && (
+          {isLoggedIn && !envProvidedAuth && (
             <div className="border-t pt-6 mt-6">
               <button
                 type="button"
@@ -67,7 +65,7 @@ export const Settings: React.FC<SettingsProps> = ({
               </p>
             </div>
           )}
-          {isEnvAuth && (
+          {envProvidedAuth && (
             <p className="text-sm text-gray-500 mt-4 text-center">You are signed in through your environment.</p>
           )}
         </div>
