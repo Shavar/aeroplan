@@ -16,6 +16,7 @@ import {
 import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
 import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
+import { useAnalytics } from "@/hooks/useAnalytics";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
 import ACLogo from "@/assets/ac_logo.svg";
 
@@ -43,6 +44,7 @@ const AppContent: React.FC = () => {
 
   const {
     db,
+    analytics,
     userId,
     appId,
     storageMode,
@@ -58,6 +60,16 @@ const AppContent: React.FC = () => {
     },
     onDataClear: handleDataClear,
   });
+
+  // --- Analytics Integration ---
+  const analyticsEvents = useAnalytics(analytics);
+
+  // --- Page View Tracking ---
+  useEffect(() => {
+    if (analytics) {
+      analyticsEvents.pageView({ page: "main_app" });
+    }
+  }, [analytics, analyticsEvents]);
 
   // --- Data Loading Effect ---
   useEffect(() => {
@@ -333,8 +345,18 @@ const AppContent: React.FC = () => {
       let allTrips = loadTripsFromLocal();
       if (editingTrip) {
         allTrips = allTrips.map((t) => (t.id === editingTrip.id ? tripWithYear : t));
+        // Track trip update
+        analyticsEvents.tripUpdated({
+          tripId: editingTrip.id,
+          field: "multiple",
+        });
       } else {
         allTrips.push(tripWithYear);
+        // Track trip creation
+        analyticsEvents.tripCreated({
+          destination: tripWithYear.destination,
+          tripType: "flight",
+        });
       }
       saveTripsToLocal(allTrips);
       setTrips(allTrips); // Manually update state for local
@@ -345,12 +367,22 @@ const AppContent: React.FC = () => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { id, ...tripDataToUpdate } = tripWithYear;
           await updateDoc(tripRef, tripDataToUpdate);
+          // Track trip update
+          analyticsEvents.tripUpdated({
+            tripId: editingTrip.id,
+            field: "multiple",
+          });
         } else {
           // For new trips, add to firestore. onSnapshot will update state.
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { id, ...dataToAdd } = tripWithYear; // Remove id for addDoc
           const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
           await addDoc(tripsColRef, dataToAdd);
+          // Track trip creation
+          analyticsEvents.tripCreated({
+            destination: tripWithYear.destination,
+            tripType: "flight",
+          });
         }
       } catch (error) {
         console.error("Error saving trip:", error);
@@ -369,10 +401,14 @@ const AppContent: React.FC = () => {
       allTrips = allTrips.filter((t) => t.id !== tripIdToDelete);
       saveTripsToLocal(allTrips);
       setTrips(allTrips); // Manually update state
+      // Track trip deletion
+      analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
     } else if (storageMode === "firestore" && userId && db) {
       try {
         const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", tripIdToDelete);
         await deleteDoc(tripRef);
+        // Track trip deletion
+        analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
         // onSnapshot will update state
       } catch (error) {
         console.error("Error deleting trip:", error);

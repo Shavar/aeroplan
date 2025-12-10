@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
   getAuth,
-  signInWithCustomToken,
   onAuthStateChanged,
   GoogleAuthProvider,
   OAuthProvider,
@@ -11,10 +10,13 @@ import {
   type Auth,
 } from "firebase/auth";
 import { getFirestore, setLogLevel, type Firestore } from "firebase/firestore";
+import { getAnalytics, logEvent, type Analytics } from "firebase/analytics";
+import { firebaseConfig, appId as configAppId } from "@/config/firebase";
 
 interface UseFirebaseReturn {
   auth: Auth | null;
   db: Firestore | null;
+  analytics: Analytics | null;
   userId: string | null;
   appId: string;
   storageMode: "loading" | "local" | "firestore";
@@ -34,51 +36,33 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
   // --- Firebase & Storage State ---
   const [auth, setAuth] = useState<Auth | null>(null);
   const [db, setDb] = useState<Firestore | null>(null);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [appId, setAppId] = useState<string>("default-app-id");
   const [storageMode, setStorageMode] = useState<"loading" | "local" | "firestore">("loading");
   const [authError, setAuthError] = useState<string | null>(null);
-  const [envProvidedAuth, setEnvProvidedAuth] = useState<boolean>(false);
+  const [envProvidedAuth] = useState<boolean>(false); // Always false now since we removed env auth
 
   // --- Firebase Initialization Effect ---
   useEffect(() => {
-    // Declaring these variables in the scope for Firebase
-    const globalFirebaseConfig = (window as unknown as { __firebase_config?: string }).__firebase_config;
-    const globalAppId = (window as unknown as { __app_id?: string }).__app_id;
-    const globalToken = (window as unknown as { __initial_auth_token?: string }).__initial_auth_token;
-
     const initFirebase = async () => {
-      const localAppId = typeof globalAppId !== "undefined" ? globalAppId : null;
-
-      if (!localAppId || typeof globalFirebaseConfig === "undefined") {
-        console.log("Firebase config not found. Falling back to Guest Mode (LocalStorage).");
-        setStorageMode("local");
-        onUserStateChange?.(null, "local");
-        return;
-      }
-
       try {
-        setAppId(localAppId);
-        const firebaseConfig = JSON.parse(globalFirebaseConfig);
+        setAppId(configAppId);
         const app: FirebaseApp = initializeApp(firebaseConfig);
         const authInstance: Auth = getAuth(app);
         const dbInstance: Firestore = getFirestore(app);
+
+        // Initialize Analytics only if measurementId is configured
+        let analyticsInstance: Analytics | null = null;
+        if (firebaseConfig.measurementId) {
+          analyticsInstance = getAnalytics(app);
+          console.log("Firebase Analytics initialized");
+        }
+
         setLogLevel("debug");
         setAuth(authInstance);
         setDb(dbInstance);
-
-        // Check for environment-provided token first
-        if (typeof globalToken !== "undefined") {
-          console.log("Attempting sign-in with custom token...");
-          setEnvProvidedAuth(true); // Hide manual sign-in buttons
-          try {
-            await signInWithCustomToken(authInstance, globalToken);
-          } catch (tokenError) {
-            console.error("Custom token sign-in failed:", tokenError);
-            // Fallback to allowing manual sign-in
-            setEnvProvidedAuth(false);
-          }
-        }
+        setAnalytics(analyticsInstance);
 
         onAuthStateChanged(authInstance, async (user) => {
           if (user) {
@@ -111,6 +95,10 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
+      // Log Analytics event
+      if (analytics) {
+        logEvent(analytics, "login", { method: "google" });
+      }
       // onAuthStateChanged will handle the state updates
     } catch (error: unknown) {
       console.error("Error during Google sign-in:", error);
@@ -124,6 +112,10 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
     const provider = new OAuthProvider("apple.com");
     try {
       await signInWithPopup(auth, provider);
+      // Log Analytics event
+      if (analytics) {
+        logEvent(analytics, "login", { method: "apple" });
+      }
       // onAuthStateChanged will handle the state updates
     } catch (error: unknown) {
       console.error("Error during Apple sign-in:", error);
@@ -135,6 +127,10 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
     if (!auth) return;
     try {
       await signOut(auth);
+      // Log Analytics event
+      if (analytics) {
+        logEvent(analytics, "logout");
+      }
       // onAuthStateChanged will clear user data and switch to local mode
     } catch (error) {
       console.error("Error signing out:", error);
@@ -144,6 +140,7 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
   return {
     auth,
     db,
+    analytics,
     userId,
     appId,
     storageMode,
