@@ -12,7 +12,7 @@ interface AnalyticsEvents {
   statusEarned: (data: { status: string; airline: string }) => void;
 
   // App navigation
-  pageView: (data: { page: string }) => void;
+  pageView: (data: { page: string; user_type: string; user_id: string }) => void;
 
   // Settings
   settingsChanged: (data: { setting: string; value: string }) => void;
