@@ -69,7 +69,7 @@ const AppContent: React.FC = () => {
     if (analytics) {
       analyticsEvents.pageView({ page: "main_app" });
     }
-  }, [analytics, analyticsEvents]);
+  }, [analytics]); // Remove analyticsEvents from dependencies to prevent infinite loop
 
   // --- Data Loading Effect ---
   useEffect(() => {
