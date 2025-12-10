@@ -492,6 +492,20 @@ const AppContent: React.FC = () => {
           </div>
         )}
 
+        {userId && storageMode === "firestore" && (
+          <div className="bg-green-800 text-white">
+            <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-sm text-center sm:text-left">✅ Signed in - Your data is synced to the cloud</p>
+              <button
+                onClick={firebaseSignOut}
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-800 focus:ring-red-500"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+
         <main className="container mx-auto max-w-5xl p-4 mt-6">
           {/* --- NEW Current Status Header --- */}
           <Header onUpdateStatusClick={handleOpenSettingsModal} />
