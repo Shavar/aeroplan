@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, getDocs } from "firebase/firestore";
 import type { StatusName, YearData, Trip, TripWithCalculations, Totals } from "@/types";
 import { DEFAULT_YEAR_DATA } from "@/constants";
 import {
@@ -28,6 +28,7 @@ const AppContent: React.FC = () => {
   const [yearDataCurrent, setYearDataCurrent] = useState<YearData>({ ...DEFAULT_YEAR_DATA });
   // Store all trips in a single array
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // --- UI State ---
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -42,11 +43,6 @@ const AppContent: React.FC = () => {
     setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
   }, []);
 
-  const handleUserStateChange = useCallback((userId: string | null, storageMode: "local" | "firestore") => {
-    // This callback is triggered when user state changes
-    console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
-  }, []);
-
   const {
     db,
     analytics,
@@ -59,12 +55,103 @@ const AppContent: React.FC = () => {
     handleAppleSignIn,
     handleSignOut: firebaseSignOut,
   } = useFirebase({
-    onUserStateChange: handleUserStateChange,
+    onUserStateChange: (userId, storageMode) => {
+      // This callback is triggered when user state changes
+      console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
+    },
     onDataClear: handleDataClear,
   });
 
   // --- Analytics Integration ---
   const analyticsEvents = useAnalytics(analytics);
+
+  // --- Data Sync Function ---
+  const syncLocalDataToFirebase = useCallback(
+    async (userId: string) => {
+      if (!db) return;
+
+      setIsSyncing(true);
+      console.log("🔄 Starting data sync to Firebase...");
+
+      try {
+        // Get local data
+        const localYearData = loadYearDataFromLocal(currentYear);
+        const localTrips = loadTripsFromLocal();
+
+        // Check if user has any local data to sync
+        const hasLocalYearData = JSON.stringify(localYearData) !== JSON.stringify(DEFAULT_YEAR_DATA);
+        const hasLocalTrips = localTrips.length > 0;
+
+        if (!hasLocalYearData && !hasLocalTrips) {
+          console.log("📭 No local data to sync");
+          setIsSyncing(false);
+          return;
+        }
+
+        // Sync year data if it exists locally
+        if (hasLocalYearData) {
+          const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
+          const existingDoc = await getDoc(yearDataRef);
+
+          if (!existingDoc.exists()) {
+            await setDoc(yearDataRef, localYearData);
+            console.log("📤 Synced year data to Firebase");
+          } else {
+            console.log("📋 Year data already exists in Firebase, keeping Firebase version");
+          }
+        }
+
+        // Sync trips - merge with existing Firebase trips
+        if (hasLocalTrips) {
+          const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
+
+          // Get existing Firebase trips
+          const existingTripsSnapshot = await getDocs(tripsColRef);
+          const existingTrips = existingTripsSnapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
+
+          // Find trips that exist locally but not in Firebase
+          const tripsToSync = localTrips.filter(
+            (localTrip) => !existingTrips.some((firebaseTrip) => firebaseTrip.destination === localTrip.destination)
+          );
+
+          // Add unique local trips to Firebase
+          for (const trip of tripsToSync) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { id, ...tripData } = trip; // Remove local ID
+            await addDoc(tripsColRef, tripData);
+          }
+
+          if (tripsToSync.length > 0) {
+            console.log(`📤 Synced ${tripsToSync.length} trips to Firebase`);
+            // Track sync event
+            if (analytics) {
+              analyticsEvents.settingsChanged({
+                setting: "data_sync",
+                value: `${tripsToSync.length}_trips_synced`,
+              });
+            }
+          } else {
+            console.log("📋 All trips already exist in Firebase");
+          }
+        }
+
+        console.log("✅ Data sync completed successfully");
+      } catch (error) {
+        console.error("❌ Error during data sync:", error);
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [db, appId, currentYear, analytics, analyticsEvents]
+  );
+
+  // --- Sync Trigger Effect ---
+  useEffect(() => {
+    // Trigger sync when user signs in and Firebase is ready
+    if (userId && storageMode === "firestore" && db) {
+      syncLocalDataToFirebase(userId);
+    }
+  }, [userId, storageMode, db, syncLocalDataToFirebase]);
 
   // --- Page View Tracking ---
   useEffect(() => {
@@ -495,10 +582,22 @@ const AppContent: React.FC = () => {
         {userId && storageMode === "firestore" && (
           <div className="bg-green-800 text-white">
             <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p className="text-sm text-center sm:text-left">✅ Signed in - Your data is synced to the cloud</p>
+              <p className="text-sm text-center sm:text-left">
+                {isSyncing ? (
+                  <span className="flex items-center gap-2">
+                    <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    🔄 Syncing local data to cloud...
+                  </span>
+                ) : (
+                  "✅ Signed in - Your data is synced to the cloud"
+                )}
+              </p>
               <button
                 onClick={firebaseSignOut}
-                className="flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-800 focus:ring-red-500"
+                disabled={isSyncing}
+                className={`flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-800 focus:ring-red-500 ${
+                  isSyncing ? "bg-gray-500 text-gray-300 cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"
+                }`}
               >
                 Sign Out
               </button>
