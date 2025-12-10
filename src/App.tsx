@@ -47,6 +47,10 @@ const AppContent: React.FC = () => {
     db,
     analytics,
     userId,
+    //user, // For user details
+    userDisplayName,
+    userEmail,
+    userPhotoURL,
     appId,
     storageMode,
     authError,
@@ -156,9 +160,13 @@ const AppContent: React.FC = () => {
   // --- Page View Tracking ---
   useEffect(() => {
     if (analytics) {
-      analyticsEvents.pageView({ page: "main_app" });
+      analyticsEvents.pageView({
+        page: "main_app",
+        user_type: userId ? "authenticated" : "guest",
+        user_id: userId || "anonymous",
+      });
     }
-  }, [analytics]); // Remove analyticsEvents from dependencies to prevent infinite loop
+  }, [analytics, userId]); // Include userId to track when auth state changes
 
   // --- Data Loading Effect ---
   useEffect(() => {
@@ -582,16 +590,26 @@ const AppContent: React.FC = () => {
         {userId && storageMode === "firestore" && (
           <div className="bg-green-800 text-white">
             <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p className="text-sm text-center sm:text-left">
-                {isSyncing ? (
-                  <span className="flex items-center gap-2">
-                    <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    🔄 Syncing local data to cloud...
-                  </span>
-                ) : (
-                  "✅ Signed in - Your data is synced to the cloud"
+              <div className="flex items-center gap-3 text-sm">
+                {userPhotoURL && (
+                  <img src={userPhotoURL} alt="Profile" className="w-8 h-8 rounded-full border-2 border-white/20" />
                 )}
-              </p>
+                <div className="text-center sm:text-left">
+                  {isSyncing ? (
+                    <span className="flex items-center gap-2">
+                      <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      🔄 Syncing local data to cloud...
+                    </span>
+                  ) : (
+                    <div>
+                      <div className="font-medium">
+                        ✅ Welcome back, {userDisplayName || userEmail?.split("@")[0] || "User"}!
+                      </div>
+                      <div className="text-xs opacity-90">Your data is synced to the cloud</div>
+                    </div>
+                  )}
+                </div>
+              </div>
               <button
                 onClick={firebaseSignOut}
                 disabled={isSyncing}

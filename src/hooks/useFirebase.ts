@@ -8,6 +8,7 @@ import {
   signInWithPopup,
   signOut,
   type Auth,
+  type User,
 } from "firebase/auth";
 import { getFirestore, setLogLevel, type Firestore } from "firebase/firestore";
 import { getAnalytics, logEvent, type Analytics } from "firebase/analytics";
@@ -18,6 +19,10 @@ interface UseFirebaseReturn {
   db: Firestore | null;
   analytics: Analytics | null;
   userId: string | null;
+  user: User | null;
+  userDisplayName: string | null;
+  userEmail: string | null;
+  userPhotoURL: string | null;
   appId: string;
   storageMode: "loading" | "local" | "firestore";
   authError: string | null;
@@ -38,6 +43,10 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
   const [db, setDb] = useState<Firestore | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userPhotoURL, setUserPhotoURL] = useState<string | null>(null);
   const [appId, setAppId] = useState<string>("default-app-id");
   const [storageMode, setStorageMode] = useState<"loading" | "local" | "firestore">("loading");
   const [authError, setAuthError] = useState<string | null>(null);
@@ -68,11 +77,19 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
           if (user) {
             console.log("Firebase user signed in:", user.uid);
             setUserId(user.uid);
+            setUser(user);
+            setUserDisplayName(user.displayName);
+            setUserEmail(user.email);
+            setUserPhotoURL(user.photoURL);
             setStorageMode("firestore");
             onUserStateChange?.(user.uid, "firestore");
           } else {
             console.log("No user signed in. App in Guest Mode.");
             setUserId(null);
+            setUser(null);
+            setUserDisplayName(null);
+            setUserEmail(null);
+            setUserPhotoURL(null);
             setStorageMode("local");
             // Clear any previous user's state
             onDataClear?.();
@@ -142,6 +159,10 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
     db,
     analytics,
     userId,
+    user,
+    userDisplayName,
+    userEmail,
+    userPhotoURL,
     appId,
     storageMode,
     authError,
