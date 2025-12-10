@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "firebase/firestore";
 import type { StatusName, YearData, Trip, TripWithCalculations, Totals } from "@/types";
 import { DEFAULT_YEAR_DATA } from "@/constants";
@@ -37,10 +37,15 @@ const AppContent: React.FC = () => {
   const [infoTrip, setInfoTrip] = useState<Trip | null>(null); // New state for info modal
 
   // --- Firebase Integration ---
-  const handleDataClear = () => {
+  const handleDataClear = useCallback(() => {
     setTrips([]);
     setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
-  };
+  }, []);
+
+  const handleUserStateChange = useCallback((userId: string | null, storageMode: "local" | "firestore") => {
+    // This callback is triggered when user state changes
+    console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
+  }, []);
 
   const {
     db,
@@ -54,10 +59,7 @@ const AppContent: React.FC = () => {
     handleAppleSignIn,
     handleSignOut: firebaseSignOut,
   } = useFirebase({
-    onUserStateChange: (userId, storageMode) => {
-      // This callback is triggered when user state changes
-      console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
-    },
+    onUserStateChange: handleUserStateChange,
     onDataClear: handleDataClear,
   });
 
