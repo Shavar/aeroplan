@@ -13,7 +13,7 @@ import {
   saveYearDataToLocal,
   saveTripsToLocal,
 } from "@/utils";
-import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
+import { Trips, Status, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker, ProgressBar } from "@/components";
 import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -168,7 +168,6 @@ const AppContent: React.FC = () => {
     }
   }, [analytics, userId]); // Include userId to track when auth state changes
 
-  // --- Data Loading Effect ---
   useEffect(() => {
     let isMounted = true; // Prevent state updates if component unmounts
 
@@ -559,6 +558,15 @@ const AppContent: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <div className="flex-shrink-0 w-full md:w-auto">
+            <button
+              onClick={handleOpenSettingsModal}
+              className="w-full md:w-auto px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
+            >
+              Update Current Status
+            </button>
+          </div>
         </header>
 
         {/* --- Sign-In Bar --- */}
@@ -624,17 +632,15 @@ const AppContent: React.FC = () => {
         )}
 
         <main className="container mx-auto max-w-5xl p-4 mt-6">
-          {/* --- NEW Current Status Header --- */}
-          <Header onUpdateStatusClick={handleOpenSettingsModal} />
+          <Status />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-            {/* --- Left Column: Status & Progress --- */}
-            <div className="md:col-span-1 space-y-6">
+          <ProgressBar />
+
+          <div className="flex flex-wrap gap-4">
+            <div className="flex flex-col w-1/3">
               <StatusTracker />
             </div>
-
-            {/* --- Right Column: Trips --- */}
-            <div className="md:col-span-2">
+            <div className="flex flex-col flex-1">
               <Trips
                 onAddTrip={() => handleOpenModal(null)}
                 onEditTrip={handleOpenModal}
