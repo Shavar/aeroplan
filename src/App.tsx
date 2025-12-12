@@ -13,14 +13,24 @@ import {
   saveYearDataToLocal,
   saveTripsToLocal,
 } from "@/utils";
-import { Trips, Status, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker, ProgressBar } from "@/components";
+import {
+  Trips,
+  Status,
+  InfoModal,
+  TripModal,
+  ConfirmDelete,
+  Settings,
+  StatusTracker,
+  ProgressBar,
+  YearToggle,
+} from "@/components";
 import { Logo, GoogleIcon, UserIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
 
 const AppContent: React.FC = () => {
-  const { currentYear, nextYear, selectedYear } = useAppState();
+  const { currentYear, nextYear, selectedYear, setSelectedYear } = useAppState();
 
   // --- App Data State ---
   // Store starting data ONLY for the base year (currentYear)
@@ -42,6 +52,11 @@ const AppContent: React.FC = () => {
     setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
   }, []);
 
+  const handleUserStateChange = useCallback((userId: string | null, storageMode: "local" | "firestore") => {
+    // This callback is triggered when user state changes
+    console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
+  }, []);
+
   const {
     db,
     analytics,
@@ -57,10 +72,7 @@ const AppContent: React.FC = () => {
     handleGoogleSignIn,
     handleSignOut: firebaseSignOut,
   } = useFirebase({
-    onUserStateChange: (userId, storageMode) => {
-      // This callback is triggered when user state changes
-      console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
-    },
+    onUserStateChange: handleUserStateChange,
     onDataClear: handleDataClear,
   });
 
@@ -407,7 +419,6 @@ const AppContent: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  // New Handlers for Settings Modal
   const handleOpenSettingsModal = () => {
     setIsSettingsModalOpen(true);
   };
@@ -572,15 +583,6 @@ const AppContent: React.FC = () => {
               </button>
             </div>
           </div>
-
-          <div className="flex-shrink-0 w-full md:w-auto">
-            <button
-              onClick={handleOpenSettingsModal}
-              className="w-full md:w-auto px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
-            >
-              Update Current Status
-            </button>
-          </div>
         </header>
 
         {/* --- Sign-In Bar --- */}
@@ -591,10 +593,10 @@ const AppContent: React.FC = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleGoogleSignIn}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500"
+                  className="flex items-center justify-center w-10 h-10 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-colors"
+                  title="Sign in with Google"
                 >
                   <GoogleIcon />
-                  Sign in with Google
                 </button>
               </div>
             </div>
@@ -639,7 +641,14 @@ const AppContent: React.FC = () => {
         )}
 
         <main className="container mx-auto max-w-5xl p-4 mt-6">
-          <Status />
+          <YearToggle
+            currentYear={currentYear}
+            nextYear={nextYear}
+            selectedYear={selectedYear}
+            onSelectYear={setSelectedYear}
+          />
+
+          <Status handleOpenSettingsModal={handleOpenSettingsModal} />
 
           <ProgressBar />
 
