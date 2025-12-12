@@ -14,11 +14,10 @@ import {
   saveTripsToLocal,
 } from "@/utils";
 import { Trips, Status, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker, ProgressBar } from "@/components";
-import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
+import { Logo, AppleIcon, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
-import ACLogo from "@/assets/ac_logo.svg";
 
 const AppContent: React.FC = () => {
   const { currentYear, nextYear, selectedYear } = useAppState();
@@ -512,19 +511,17 @@ const AppContent: React.FC = () => {
     }
   };
 
-  // --- Render Loading State ---
   if (storageMode === "loading") {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
         <div className="text-center">
-          <PlaneIcon />
+          <Logo />
           <h2 className="mt-4 text-xl font-semibold text-gray-700">Connecting...</h2>
         </div>
       </div>
     );
   }
 
-  // --- Render Main App ---
   return (
     <DataProvider
       yearDataCurrent={yearDataCurrent}
@@ -544,7 +541,7 @@ const AppContent: React.FC = () => {
           <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="text-red-600">
-                <img src={ACLogo} alt="Air Canada Logo" width={60} height={60} />
+                <Logo />
               </span>
             </div>
             <div className="text-center sm:text-right">
