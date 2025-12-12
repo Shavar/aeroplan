@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangleIcon } from "@/icons";
+import { MODAL_OVERLAY_CLASS } from "@/constants";
 
 /**
  * A custom confirmation modal for deleting trips.
@@ -11,7 +12,7 @@ interface ConfirmDeleteProps {
 
 export const ConfirmDelete: React.FC<ConfirmDeleteProps> = ({ onCancel, onConfirm }) => {
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4">
+    <div className={MODAL_OVERLAY_CLASS}>
       <div className="bg-white rounded-lg shadow-xl w-full max-w-sm">
         <div className="p-6">
           <div className="flex items-center">

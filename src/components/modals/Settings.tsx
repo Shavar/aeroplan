@@ -3,6 +3,7 @@ import type { YearData } from "@/types";
 import { CurrentStatusForm } from "@/components";
 import { XIcon } from "@/icons";
 import { useAppState, useData } from "@/contexts";
+import { MODAL_OVERLAY_CLASS } from "@/constants";
 
 /**
  * NEW Modal component for settings.
@@ -28,10 +29,7 @@ export const Settings: React.FC<SettingsProps> = ({
   const isLoggedIn = !!userId;
 
   return (
-    <div
-      className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
+    <div className={MODAL_OVERLAY_CLASS} onClick={onClose}>
       <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b">
           <h2 className="text-xl font-semibold">Settings</h2>

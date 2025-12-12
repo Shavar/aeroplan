@@ -24,6 +24,10 @@ export const FARE_MULTIPLIERS: Record<FareName, number> = {
 export const STATUS_OPTIONS: StatusName[] = Object.keys(STATUS_LEVELS) as StatusName[];
 export const FARE_OPTIONS: FareName[] = Object.keys(FARE_MULTIPLIERS) as FareName[];
 
+// Modal overlay className for consistent styling across all modals
+export const MODAL_OVERLAY_CLASS =
+  "fixed inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4";
+
 export const DEFAULT_YEAR_DATA: YearData = {
   startingStatus: "None",
   startingSqc: 0,

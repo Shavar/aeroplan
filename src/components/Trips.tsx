@@ -22,8 +22,13 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
 
   return (
     <>
-      <div className="flex justify-between items-start mb-4">
-        <h2 className="text-lg font-semibold text-gray-600">Upcoming Trips</h2>
+      <div className="flex justify-between items-end mb-4">
+        <div className="flex flex-1 flex-col align-end">
+          <div className="text-2xl font-semibold text-gray-600 md-4">Upcoming Trips</div>
+          <div className="text-sm text-gray-600">
+            Plan your trips to reach your desired status by the end of the year.
+          </div>
+        </div>
         <button
           onClick={onAddTrip}
           className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"

@@ -1,13 +1,19 @@
 import React from "react";
 import type { StatusName, YearData } from "@/types";
-import { STATUS_OPTIONS } from "@/constants";
 import { formatNumber } from "@/utils";
 import { ToggleSwitch } from "@/components";
 
 /**
- * Form for setting current status and SQC for the selected year.
- * This component no longer has its own card wrapper.
+ * Determines the status based on SQC amount
  */
+const getStatusFromSqc = (sqc: number): StatusName => {
+  if (sqc >= 125000) return "Super Elite";
+  if (sqc >= 75000) return "Aeroplan 75K";
+  if (sqc >= 50000) return "Aeroplan 50K";
+  if (sqc >= 35000) return "Aeroplan 35K";
+  if (sqc >= 25000) return "Aeroplan 25K";
+  return "None";
+};
 interface CurrentStatusFormProps {
   currentYearData: YearData & { appliedHeadStartBonus?: number };
   onStartingDataChange: (newData: YearData) => void;
@@ -26,14 +32,15 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
   const { startingStatus, startingSqc, startingAeroplanPoints, hasPremiumCard, appliedHeadStartBonus } =
     currentYearData;
 
-  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, startingStatus: e.target.value as StatusName });
-  };
-
   const handleSqcChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, startingSqc: e.target.valueAsNumber || 0 });
+    const newSqc = e.target.valueAsNumber || 0;
+    const newStatus = getStatusFromSqc(newSqc);
+    onStartingDataChange({
+      ...currentYearData,
+      startingSqc: newSqc,
+      startingStatus: newStatus,
+    });
   };
 
   const handlePointsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,24 +68,14 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
       )}
       <div className="space-y-4">
         <div>
-          <label htmlFor="currentStatus" className="block text-sm font-medium text-gray-700 mb-1">
-            Starting Status
-          </label>
-          <select
-            id="currentStatus"
-            value={startingStatus}
-            onChange={handleStatusChange}
-            disabled={!isEditable}
-            className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
-          >
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Current Status</label>
+          <div className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700 font-medium">
+            {startingStatus}
+          </div>
           <p className="text-xs text-gray-500 mt-1">
-            Your starting status determines your Aeroplan points multiplier for {selectedYear}.
+            {isEditable
+              ? "Status is automatically determined based on your SQC."
+              : `Your starting status determines your Aeroplan points multiplier for ${selectedYear}.`}
           </p>
         </div>
         <div>

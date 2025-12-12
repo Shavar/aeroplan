@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { TripWithCalculations, Trip, FareName } from "@/types";
-import { FARE_OPTIONS } from "@/constants";
+import { FARE_OPTIONS, MODAL_OVERLAY_CLASS } from "@/constants";
 import { XIcon } from "@/icons";
 import { calculateTripEarnings } from "@/utils";
 import { useAppState, useData } from "@/contexts";
@@ -83,10 +83,7 @@ export const TripModal: React.FC<TripModalProps> = ({ trip, onClose, onSave }) =
   };
 
   return (
-    <div
-      className="fixed inset-0 z-10 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
+    <div className={MODAL_OVERLAY_CLASS} onClick={onClose}>
       <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         <form onSubmit={handleSubmit}>
           <div className="flex justify-between items-center p-6 border-b">

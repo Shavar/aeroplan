@@ -593,10 +593,16 @@ const AppContent: React.FC = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleGoogleSignIn}
-                  className="flex items-center justify-center w-10 h-10 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-colors"
+                  className="relative inline-flex items-center hover:cursor-pointer justify-center h-10 px-5 bg-white border border-gray-300 rounded-full shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-all duration-200 overflow-hidden"
                   title="Sign in with Google"
                 >
-                  <GoogleIcon />
+                  <div className="absolute inset-0 bg-gray-100 opacity-0 hover:opacity-100 transition-opacity duration-200"></div>
+                  <div className="relative flex items-center gap-2">
+                    <div className="w-4 h-4">
+                      <GoogleIcon />
+                    </div>
+                    <span className="text-sm font-medium text-gray-700">Sign in</span>
+                  </div>
                 </button>
               </div>
             </div>
