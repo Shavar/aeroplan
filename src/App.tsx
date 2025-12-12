@@ -13,15 +13,24 @@ import {
   saveYearDataToLocal,
   saveTripsToLocal,
 } from "@/utils";
-import { Trips, Header, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker } from "@/components";
-import { PlaneIcon, AppleIcon, GoogleIcon } from "@/icons";
+import {
+  Trips,
+  Status,
+  InfoModal,
+  TripModal,
+  ConfirmDelete,
+  Settings,
+  StatusTracker,
+  ProgressBar,
+  YearToggle,
+} from "@/components";
+import { Logo, GoogleIcon, UserIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
-import ACLogo from "@/assets/ac_logo.svg";
 
 const AppContent: React.FC = () => {
-  const { currentYear, nextYear, selectedYear } = useAppState();
+  const { currentYear, nextYear, selectedYear, setSelectedYear } = useAppState();
 
   // --- App Data State ---
   // Store starting data ONLY for the base year (currentYear)
@@ -43,6 +52,11 @@ const AppContent: React.FC = () => {
     setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
   }, []);
 
+  const handleUserStateChange = useCallback((userId: string | null, storageMode: "local" | "firestore") => {
+    // This callback is triggered when user state changes
+    console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
+  }, []);
+
   const {
     db,
     analytics,
@@ -56,13 +70,9 @@ const AppContent: React.FC = () => {
     authError,
     envProvidedAuth,
     handleGoogleSignIn,
-    handleAppleSignIn,
     handleSignOut: firebaseSignOut,
   } = useFirebase({
-    onUserStateChange: (userId, storageMode) => {
-      // This callback is triggered when user state changes
-      console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
-    },
+    onUserStateChange: handleUserStateChange,
     onDataClear: handleDataClear,
   });
 
@@ -168,7 +178,6 @@ const AppContent: React.FC = () => {
     }
   }, [analytics, userId]); // Include userId to track when auth state changes
 
-  // --- Data Loading Effect ---
   useEffect(() => {
     let isMounted = true; // Prevent state updates if component unmounts
 
@@ -410,7 +419,6 @@ const AppContent: React.FC = () => {
     setIsModalOpen(false);
   };
 
-  // New Handlers for Settings Modal
   const handleOpenSettingsModal = () => {
     setIsSettingsModalOpen(true);
   };
@@ -513,19 +521,17 @@ const AppContent: React.FC = () => {
     }
   };
 
-  // --- Render Loading State ---
   if (storageMode === "loading") {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
         <div className="text-center">
-          <PlaneIcon />
+          <Logo />
           <h2 className="mt-4 text-xl font-semibold text-gray-700">Connecting...</h2>
         </div>
       </div>
     );
   }
 
-  // --- Render Main App ---
   return (
     <DataProvider
       yearDataCurrent={yearDataCurrent}
@@ -545,18 +551,36 @@ const AppContent: React.FC = () => {
           <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="text-red-600">
-                <img src={ACLogo} alt="Air Canada Logo" width={60} height={60} />
+                <Logo />
               </span>
             </div>
-            <div className="text-center sm:text-right">
-              <h2 className="text-2xl font-bold text-gray-900">Planning for {selectedYear}</h2>
-              <div className="flex items-center justify-center sm:justify-end gap-3 mt-1">
-                {!userId && (
-                  <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
-                    Guest Mode
+            <div className="flex items-center gap-4">
+              {userId ? (
+                <span className="text-xs bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full">
+                  Hi {userDisplayName || userEmail?.split("@")[0] || "User"}!
+                </span>
+              ) : (
+                <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
+                  Guest Mode
+                </span>
+              )}
+              <button
+                onClick={handleOpenSettingsModal}
+                className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                title={userId ? "Open Settings" : "User Profile"}
+              >
+                {userId && userPhotoURL ? (
+                  <img
+                    src={userPhotoURL}
+                    alt="Profile"
+                    className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
+                  />
+                ) : (
+                  <span className="text-gray-600">
+                    <UserIcon />
                   </span>
                 )}
-              </div>
+              </button>
             </div>
           </div>
         </header>
@@ -569,17 +593,10 @@ const AppContent: React.FC = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleGoogleSignIn}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500"
+                  className="flex items-center justify-center w-10 h-10 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-colors"
+                  title="Sign in with Google"
                 >
                   <GoogleIcon />
-                  Sign in with Google
-                </button>
-                <button
-                  onClick={handleAppleSignIn}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-black text-white text-sm font-medium rounded-md shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white"
-                >
-                  <AppleIcon />
-                  Sign in with Apple
                 </button>
               </div>
             </div>
@@ -624,17 +641,22 @@ const AppContent: React.FC = () => {
         )}
 
         <main className="container mx-auto max-w-5xl p-4 mt-6">
-          {/* --- NEW Current Status Header --- */}
-          <Header onUpdateStatusClick={handleOpenSettingsModal} />
+          <YearToggle
+            currentYear={currentYear}
+            nextYear={nextYear}
+            selectedYear={selectedYear}
+            onSelectYear={setSelectedYear}
+          />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-            {/* --- Left Column: Status & Progress --- */}
-            <div className="md:col-span-1 space-y-6">
+          <Status handleOpenSettingsModal={handleOpenSettingsModal} />
+
+          <ProgressBar />
+
+          <div className="flex flex-wrap gap-4">
+            <div className="flex flex-col w-1/3">
               <StatusTracker />
             </div>
-
-            {/* --- Right Column: Trips --- */}
-            <div className="md:col-span-2">
+            <div className="flex flex-col flex-1">
               <Trips
                 onAddTrip={() => handleOpenModal(null)}
                 onEditTrip={handleOpenModal}

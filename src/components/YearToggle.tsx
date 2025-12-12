@@ -17,7 +17,7 @@ export const YearToggle: React.FC<YearToggleProps> = ({ currentYear, nextYear, s
   const inactiveClasses = "bg-white text-gray-700 hover:bg-gray-50";
 
   return (
-    <div className="grid grid-cols-2 gap-0.5 bg-gray-300 rounded-lg overflow-hidden shadow-sm">
+    <div className="grid grid-cols-2 gap-0.5 bg-gray-300 rounded-lg overflow-hidden shadow-sm mb-8">
       <button
         onClick={() => onSelectYear(currentYear)}
         className={`${baseClasses} rounded-l-lg ${selectedYear === currentYear ? activeClasses : inactiveClasses}`}

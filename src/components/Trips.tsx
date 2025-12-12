@@ -21,8 +21,8 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
   let cumulativePoints = Number(currentYearData.startingAeroplanPoints) || 0;
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <div className="flex justify-between items-center mb-4">
+    <>
+      <div className="flex justify-between items-start mb-4">
         <h2 className="text-lg font-semibold text-gray-600">Upcoming Trips</h2>
         <button
           onClick={onAddTrip}
@@ -32,27 +32,30 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
           Add Trip
         </button>
       </div>
-      <div className="space-y-4">
-        {sortedTripsForYear.length === 0 ? (
-          <p className="text-center text-gray-500 py-8">No trips added for this year.</p>
-        ) : (
-          sortedTripsForYear.map((trip) => {
-            cumulativeSqc += trip.calculatedSqc;
-            cumulativePoints += trip.calculatedPoints;
-            return (
-              <TripItem
-                key={trip.id}
-                trip={trip}
-                cumulativeSqc={cumulativeSqc}
-                cumulativePoints={cumulativePoints}
-                onEdit={onEditTrip}
-                onDelete={onDeleteTrip}
-                onShowInfo={onShowInfo} // Pass handler down
-              />
-            );
-          })
-        )}
+      <div className="bg-white p-6 rounded-lg shadow">
+        <div className="flex justify-between items-center mb-4"></div>
+        <div className="space-y-4">
+          {sortedTripsForYear.length === 0 ? (
+            <p className="text-center text-gray-500 py-8">No trips added for this year.</p>
+          ) : (
+            sortedTripsForYear.map((trip) => {
+              cumulativeSqc += trip.calculatedSqc;
+              cumulativePoints += trip.calculatedPoints;
+              return (
+                <TripItem
+                  key={trip.id}
+                  trip={trip}
+                  cumulativeSqc={cumulativeSqc}
+                  cumulativePoints={cumulativePoints}
+                  onEdit={onEditTrip}
+                  onDelete={onDeleteTrip}
+                  onShowInfo={onShowInfo} // Pass handler down
+                />
+              );
+            })
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 };

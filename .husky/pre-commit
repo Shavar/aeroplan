@@ -1,1 +1,12 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Load NVM and use the current Node version
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+# Fallback PATH for Node.js
+export PATH="$HOME/.nvm/versions/node/v20.19.4/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
+
 npx lint-staged

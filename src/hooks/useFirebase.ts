@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
   getAuth,
   onAuthStateChanged,
   GoogleAuthProvider,
-  OAuthProvider,
   signInWithPopup,
   signOut,
   type Auth,
@@ -28,7 +27,6 @@ interface UseFirebaseReturn {
   authError: string | null;
   envProvidedAuth: boolean;
   handleGoogleSignIn: () => Promise<void>;
-  handleAppleSignIn: () => Promise<void>;
   handleSignOut: () => Promise<void>;
 }
 
@@ -106,7 +104,7 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
   }, [onUserStateChange, onDataClear]);
 
   // --- Auth Handlers ---
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = useCallback(async () => {
     if (!auth) return;
     setAuthError(null);
     const provider = new GoogleAuthProvider();
@@ -121,26 +119,9 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
       console.error("Error during Google sign-in:", error);
       setAuthError(error instanceof Error ? error.message : "An unknown error occurred");
     }
-  };
+  }, [auth, analytics]);
 
-  const handleAppleSignIn = async () => {
-    if (!auth) return;
-    setAuthError(null);
-    const provider = new OAuthProvider("apple.com");
-    try {
-      await signInWithPopup(auth, provider);
-      // Log Analytics event
-      if (analytics) {
-        logEvent(analytics, "login", { method: "apple" });
-      }
-      // onAuthStateChanged will handle the state updates
-    } catch (error: unknown) {
-      console.error("Error during Apple sign-in:", error);
-      setAuthError(error instanceof Error ? error.message : "An unknown error occurred");
-    }
-  };
-
-  const handleSignOut = async () => {
+  const handleSignOut = useCallback(async () => {
     if (!auth) return;
     try {
       await signOut(auth);
@@ -152,7 +133,7 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
     } catch (error) {
       console.error("Error signing out:", error);
     }
-  };
+  }, [auth, analytics]);
 
   return {
     auth,
@@ -168,7 +149,6 @@ export function useFirebase({ onUserStateChange, onDataClear }: UseFirebaseProps
     authError,
     envProvidedAuth,
     handleGoogleSignIn,
-    handleAppleSignIn,
     handleSignOut,
   };
 }
