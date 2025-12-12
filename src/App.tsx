@@ -24,7 +24,7 @@ import {
   ProgressBar,
   YearToggle,
 } from "@/components";
-import { Logo, GoogleIcon, UserIcon } from "@/icons";
+import { Logo, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
@@ -560,27 +560,43 @@ const AppContent: React.FC = () => {
                   Hi {userDisplayName || userEmail?.split("@")[0] || "User"}!
                 </span>
               ) : (
-                <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
-                  Guest Mode
-                </span>
+                <div className="flex items-center gap-3">
+                  {authError ? (
+                    <p className="text-center text-red-400 text-xs font-medium px-2 py-0.5 rounded-full">{authError}</p>
+                  ) : (
+                    <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
+                      Sign in to save your status progress and sync across devices.
+                    </span>
+                  )}
+
+                  <button
+                    onClick={handleGoogleSignIn}
+                    className="relative inline-flex items-center hover:cursor-pointer justify-center h-10 px-5 bg-white border border-gray-300 rounded-full shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-all duration-200 overflow-hidden"
+                    title="Sign in with Google"
+                  >
+                    <div className="absolute inset-0 bg-gray-100 opacity-0 hover:opacity-100 transition-opacity duration-200"></div>
+                    <div className="relative flex items-center gap-2">
+                      <div className="w-4 h-4">
+                        <GoogleIcon />
+                      </div>
+                      <span className="text-sm font-medium text-gray-700">Sign in</span>
+                    </div>
+                  </button>
+                </div>
               )}
-              <button
-                onClick={handleOpenSettingsModal}
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                title={userId ? "Open Settings" : "User Profile"}
-              >
-                {userId && userPhotoURL ? (
+              {userId && userPhotoURL && (
+                <button
+                  onClick={handleOpenSettingsModal}
+                  className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  title={userId ? "Open Settings" : "User Profile"}
+                >
                   <img
                     src={userPhotoURL}
                     alt="Profile"
                     className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
                   />
-                ) : (
-                  <span className="text-gray-600">
-                    <UserIcon />
-                  </span>
-                )}
-              </button>
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -606,7 +622,6 @@ const AppContent: React.FC = () => {
                 </button>
               </div>
             </div>
-            {authError && <p className="text-center text-red-400 text-xs pb-2">{authError}</p>}
           </div>
         )}
 
