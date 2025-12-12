@@ -246,7 +246,7 @@ const AppContent: React.FC = () => {
 
         return () => {
           isMounted = false;
-          unsubscribe(); // Cleanup snapshot listener
+          unsubscribe();
         };
       }
     };
@@ -291,7 +291,7 @@ const AppContent: React.FC = () => {
     return sortTripsByDate(currentTrips);
   }, [currentTrips]);
 
-  // --- NEW: Effect to recalculate next year's trips when status rolls over ---
+  // ---Effect to recalculate next year's trips when status rolls over ---
   const prevNextYearStatusRef = useRef<StatusName>(yearDataNext.startingStatus);
 
   useEffect(() => {
@@ -544,9 +544,9 @@ const AppContent: React.FC = () => {
   if (storageMode === "loading") {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
+        <div className="flex flex-col items-center text-center">
           <Logo />
-          <h2 className="mt-4 text-xl font-semibold text-gray-700">Connecting...</h2>
+          <h2 className="mt-4 text-xl font-semibold text-gray-700">Loading...</h2>
         </div>
       </div>
     );
@@ -576,15 +576,17 @@ const AppContent: React.FC = () => {
             </div>
             <div className="flex items-center gap-4">
               {userId ? (
-                <span className="text-xs bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full">
-                  Hi {userDisplayName || userEmail?.split("@")[0] || "User"}!
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full">
+                  {isSyncing
+                    ? "Syncing local data to cloud..."
+                    : `Hi ${userDisplayName || userEmail?.split("@")[0] || "User"}, your data is synced!`}
                 </span>
               ) : (
                 <div className="flex items-center gap-3">
                   {authError ? (
                     <p className="text-center text-red-400 text-xs font-medium px-2 py-0.5 rounded-full">{authError}</p>
                   ) : (
-                    <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-full">
                       Sign in to save your status progress and sync across devices.
                     </span>
                   )}
@@ -620,43 +622,6 @@ const AppContent: React.FC = () => {
             </div>
           </div>
         </header>
-
-        {/* --- Sign-In Bar --- Move to Component and Update Logic of where sync shows*/}
-        {userId && isSyncing && storageMode === "firestore" && (
-          <div className="bg-green-800 text-white">
-            <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-3 text-sm">
-                {userPhotoURL && (
-                  <img src={userPhotoURL} alt="Profile" className="w-8 h-8 rounded-full border-2 border-white/20" />
-                )}
-                <div className="text-center sm:text-left">
-                  {isSyncing ? (
-                    <span className="flex items-center gap-2">
-                      <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                      🔄 Syncing local data to cloud...
-                    </span>
-                  ) : (
-                    <div>
-                      <div className="font-medium">
-                        ✅ Welcome back, {userDisplayName || userEmail?.split("@")[0] || "User"}!
-                      </div>
-                      <div className="text-xs opacity-90">Your data is synced to the cloud</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={firebaseSignOut}
-                disabled={isSyncing}
-                className={`flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-800 focus:ring-red-500 ${
-                  isSyncing ? "bg-gray-500 text-gray-300 cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"
-                }`}
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-        )}
 
         <main className="container mx-auto max-w-5xl p-4 mt-6">
           <YearToggle

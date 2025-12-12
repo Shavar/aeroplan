@@ -43,9 +43,7 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
     <>
       <div className="flex flex-wrap justify-between items-end gap-4 mb-6">
         <div className="flex flex-col gap-2">
-          <p className="text-gray-600 font-semibold text-3xl font-black leading-tight tracking-[-0.033em]">
-            {currentLabels.heading}
-          </p>
+          <p className="text-gray-600 font-semibold text-2xl">{currentLabels.heading}</p>
           <p className="text-gray-600 text-sm font-normal leading-normal">{currentLabels.description}</p>
         </div>
         <div className="flex justify-end">

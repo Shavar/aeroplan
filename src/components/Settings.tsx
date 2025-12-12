@@ -1,18 +1,35 @@
 import React from "react";
 import type { StatusName, YearData } from "@/types";
+import { STATUS_OPTIONS } from "@/constants";
 import { formatNumber } from "@/utils";
 import { ToggleSwitch } from "@/components";
 
 /**
- * Determines the status based on SQC amount
+ * Determines the minimum required status based on SQC amount
  */
-const getStatusFromSqc = (sqc: number): StatusName => {
+const getMinimumStatusFromSqc = (sqc: number): StatusName => {
   if (sqc >= 125000) return "Super Elite";
   if (sqc >= 75000) return "Aeroplan 75K";
   if (sqc >= 50000) return "Aeroplan 50K";
   if (sqc >= 35000) return "Aeroplan 35K";
   if (sqc >= 25000) return "Aeroplan 25K";
   return "None";
+};
+
+/**
+ * Gets available status options that are >= minimum required status
+ */
+const getAvailableStatusOptions = (minimumStatus: StatusName): StatusName[] => {
+  const statusHierarchy: StatusName[] = [
+    "None",
+    "Aeroplan 25K",
+    "Aeroplan 35K",
+    "Aeroplan 50K",
+    "Aeroplan 75K",
+    "Super Elite",
+  ];
+  const minIndex = statusHierarchy.indexOf(minimumStatus);
+  return statusHierarchy.slice(minIndex);
 };
 interface CurrentStatusFormProps {
   currentYearData: YearData & { appliedHeadStartBonus?: number };
@@ -32,14 +49,39 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
   const { startingStatus, startingSqc, startingAeroplanPoints, hasPremiumCard, appliedHeadStartBonus } =
     currentYearData;
 
+  // Calculate minimum required status and available options
+  const minimumRequiredStatus = getMinimumStatusFromSqc(startingSqc);
+  const availableStatusOptions = getAvailableStatusOptions(minimumRequiredStatus);
+
+  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (!isEditable) return;
+    const newStatus = e.target.value as StatusName;
+    onStartingDataChange({ ...currentYearData, startingStatus: newStatus });
+  };
+
   const handleSqcChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isEditable) return;
     const newSqc = e.target.valueAsNumber || 0;
-    const newStatus = getStatusFromSqc(newSqc);
+    const newMinimumStatus = getMinimumStatusFromSqc(newSqc);
+
+    // If current status is below the new minimum, upgrade to minimum
+    const currentStatusHierarchy: StatusName[] = [
+      "None",
+      "Aeroplan 25K",
+      "Aeroplan 35K",
+      "Aeroplan 50K",
+      "Aeroplan 75K",
+      "Super Elite",
+    ];
+    const currentStatusIndex = currentStatusHierarchy.indexOf(startingStatus);
+    const minimumStatusIndex = currentStatusHierarchy.indexOf(newMinimumStatus);
+
+    const finalStatus = currentStatusIndex < minimumStatusIndex ? newMinimumStatus : startingStatus;
+
     onStartingDataChange({
       ...currentYearData,
       startingSqc: newSqc,
-      startingStatus: newStatus,
+      startingStatus: finalStatus,
     });
   };
 
@@ -68,13 +110,31 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
       )}
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Current Status</label>
-          <div className="w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-gray-700 font-medium">
-            {startingStatus}
-          </div>
+          <label htmlFor="currentStatus" className="block text-sm font-medium text-gray-700 mb-1">
+            Starting Status
+          </label>
+          <select
+            id="currentStatus"
+            value={startingStatus}
+            onChange={handleStatusChange}
+            disabled={!isEditable}
+            className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
+          >
+            {(isEditable ? availableStatusOptions : STATUS_OPTIONS).map((status) => {
+              const isDisabled = isEditable && !availableStatusOptions.includes(status);
+              return (
+                <option key={status} value={status} disabled={isDisabled}>
+                  {status}
+                  {isEditable && status === minimumRequiredStatus && minimumRequiredStatus !== "None"
+                    ? " (Minimum based on SQC)"
+                    : ""}
+                </option>
+              );
+            })}
+          </select>
           <p className="text-xs text-gray-500 mt-1">
             {isEditable
-              ? "Status is automatically determined based on your SQC."
+              ? `You can choose any status at or above your SQC qualification (${minimumRequiredStatus}).`
               : `Your starting status determines your Aeroplan points multiplier for ${selectedYear}.`}
           </p>
         </div>
