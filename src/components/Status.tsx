@@ -11,20 +11,20 @@ interface StatusProps {
 }
 
 export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
-  const { selectedYear, currentYear } = useAppState();
+  const { selectedYear, currentYear, nextYear } = useAppState();
   const { currentYearData } = useData();
 
   const labels = {
     current: {
-      heading: "Current Standing",
-      description: "Description of what this means, its basically the current year",
+      heading: "Current Status & Balances",
+      description: `Your current status and balances for ${currentYear}. Keep this updated with the balance of your Aeroplan activity.`,
       status: "Status",
       sqc: "Current SQC",
       points: "Current Points",
     },
     next: {
       heading: "Starting Status",
-      description: "Projected starting status for the next year based on previous year data.",
+      description: `Projected starting Elite status and balances for ${nextYear} based on your ${currentYear} balance and planned trips.`,
       status: "Starting Status",
       sqc: "Starting SQC",
       points: "Starting Points",
