@@ -2,6 +2,7 @@ import React from "react";
 import type { Trip } from "@/types";
 import { formatNumber } from "@/utils";
 import { XIcon } from "@/icons";
+import { MODAL_OVERLAY_CLASS } from "@/constants";
 import { FARE_MULTIPLIERS, STATUS_LEVELS } from "@/constants";
 import { useData } from "@/contexts";
 
@@ -21,10 +22,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ trip, onClose }) => {
   const pointsMultiplier = STATUS_LEVELS[startingStatus]?.pointsMultiplier || 1;
 
   return (
-    <div
-      className="fixed inset-0 z-20 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
+    <div className={MODAL_OVERLAY_CLASS} onClick={onClose}>
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b">
           <h2 className="text-xl font-semibold">Trip Calculation</h2>

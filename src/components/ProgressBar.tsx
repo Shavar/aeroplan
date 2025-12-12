@@ -11,9 +11,11 @@ export const ProgressBar: React.FC = () => {
         <div className="text-center text-lg font-semibold text-green-600 pt-6">Super Elite Achieved!</div>
       ) : (
         <div className="pt-6">
-          <div className="flex justify-between text-base text-gray-600 mb-2">
-            <span>Progress to {currentTotals.nextStatusInfo.name}</span>
-            <span>
+          <div className="flex justify-between items-end text-base text-gray-600 mb-2">
+            <span className="text-2xl font-semibold text-gray-600">
+              Progress to {currentTotals.nextStatusInfo.name}
+            </span>
+            <span className="text-sm text-gray-600">
               {formatNumber(currentTotals.totalProjectedSqc)} / {formatNumber(currentTotals.nextStatusInfo.sqc)} SQC
             </span>
           </div>

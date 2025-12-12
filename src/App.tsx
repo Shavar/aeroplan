@@ -24,7 +24,7 @@ import {
   ProgressBar,
   YearToggle,
 } from "@/components";
-import { Logo, GoogleIcon, UserIcon } from "@/icons";
+import { Logo, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
@@ -85,71 +85,91 @@ const AppContent: React.FC = () => {
       if (!db) return;
 
       setIsSyncing(true);
-      console.log("🔄 Starting data sync to Firebase...");
+      console.log("🔄 Starting bidirectional data sync...");
 
       try {
         // Get local data
         const localYearData = loadYearDataFromLocal(currentYear);
         const localTrips = loadTripsFromLocal();
 
-        // Check if user has any local data to sync
+        // Get Firebase data
+        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
+        const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
+
+        const [yearDataSnap, tripsSnap] = await Promise.all([getDoc(yearDataRef), getDocs(tripsColRef)]);
+
+        const firebaseYearData = yearDataSnap.exists() ? (yearDataSnap.data() as YearData) : null;
+        const firebaseTrips = tripsSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
+
+        // --- MERGE YEAR DATA ---
+        let mergedYearData = { ...DEFAULT_YEAR_DATA };
         const hasLocalYearData = JSON.stringify(localYearData) !== JSON.stringify(DEFAULT_YEAR_DATA);
-        const hasLocalTrips = localTrips.length > 0;
 
-        if (!hasLocalYearData && !hasLocalTrips) {
-          console.log("📭 No local data to sync");
-          setIsSyncing(false);
-          return;
+        if (firebaseYearData && hasLocalYearData) {
+          // Both exist - use Firebase data but log the difference
+          console.log("📋 Using Firebase year data (both local and Firebase data exist)");
+          mergedYearData = firebaseYearData;
+        } else if (firebaseYearData) {
+          // Only Firebase data exists
+          console.log("📥 Using Firebase year data");
+          mergedYearData = firebaseYearData;
+        } else if (hasLocalYearData) {
+          // Only local data exists - sync to Firebase
+          console.log("📤 Syncing local year data to Firebase");
+          await setDoc(yearDataRef, localYearData);
+          mergedYearData = localYearData;
         }
 
-        // Sync year data if it exists locally
-        if (hasLocalYearData) {
-          const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
-          const existingDoc = await getDoc(yearDataRef);
+        // --- MERGE TRIPS ---
+        const allTrips = new Map<string, Trip>();
 
-          if (!existingDoc.exists()) {
-            await setDoc(yearDataRef, localYearData);
-            console.log("📤 Synced year data to Firebase");
-          } else {
-            console.log("📋 Year data already exists in Firebase, keeping Firebase version");
+        // Add Firebase trips first
+        firebaseTrips.forEach((trip) => {
+          const key = `${trip.destination}-${trip.year}-${trip.baseFare}-${trip.fareType}`;
+          allTrips.set(key, trip);
+        });
+
+        // Add local trips that don't exist in Firebase
+        const tripsToSync: Trip[] = [];
+        localTrips.forEach((localTrip) => {
+          const key = `${localTrip.destination}-${localTrip.year}-${localTrip.baseFare}-${localTrip.fareType}`;
+          if (!allTrips.has(key)) {
+            allTrips.set(key, localTrip);
+            tripsToSync.push(localTrip);
           }
+        });
+
+        // Sync unique local trips to Firebase
+        for (const trip of tripsToSync) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { id, ...tripData } = trip; // Remove local ID
+          await addDoc(tripsColRef, tripData);
         }
 
-        // Sync trips - merge with existing Firebase trips
-        if (hasLocalTrips) {
-          const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
-
-          // Get existing Firebase trips
-          const existingTripsSnapshot = await getDocs(tripsColRef);
-          const existingTrips = existingTripsSnapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
-
-          // Find trips that exist locally but not in Firebase
-          const tripsToSync = localTrips.filter(
-            (localTrip) => !existingTrips.some((firebaseTrip) => firebaseTrip.destination === localTrip.destination)
-          );
-
-          // Add unique local trips to Firebase
-          for (const trip of tripsToSync) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...tripData } = trip; // Remove local ID
-            await addDoc(tripsColRef, tripData);
-          }
-
-          if (tripsToSync.length > 0) {
-            console.log(`📤 Synced ${tripsToSync.length} trips to Firebase`);
-            // Track sync event
-            if (analytics) {
-              analyticsEvents.settingsChanged({
-                setting: "data_sync",
-                value: `${tripsToSync.length}_trips_synced`,
-              });
-            }
-          } else {
-            console.log("📋 All trips already exist in Firebase");
-          }
+        if (tripsToSync.length > 0) {
+          console.log(`📤 Synced ${tripsToSync.length} new trips to Firebase`);
         }
 
-        console.log("✅ Data sync completed successfully");
+        // Update React state with merged data
+        const mergedTrips = Array.from(allTrips.values());
+        console.log(`📊 Merged data: ${mergedTrips.length} total trips`);
+
+        setYearDataCurrent(mergedYearData);
+        setTrips(mergedTrips);
+
+        // Update local storage with merged data
+        saveYearDataToLocal(currentYear, mergedYearData);
+        saveTripsToLocal(mergedTrips);
+
+        // Track sync event
+        if (analytics && tripsToSync.length > 0) {
+          analyticsEvents.settingsChanged({
+            setting: "data_sync",
+            value: `${tripsToSync.length}_trips_synced`,
+          });
+        }
+
+        console.log("✅ Bidirectional sync completed successfully");
       } catch (error) {
         console.error("❌ Error during data sync:", error);
       } finally {
@@ -226,7 +246,7 @@ const AppContent: React.FC = () => {
 
         return () => {
           isMounted = false;
-          unsubscribe(); // Cleanup snapshot listener
+          unsubscribe();
         };
       }
     };
@@ -271,7 +291,7 @@ const AppContent: React.FC = () => {
     return sortTripsByDate(currentTrips);
   }, [currentTrips]);
 
-  // --- NEW: Effect to recalculate next year's trips when status rolls over ---
+  // ---Effect to recalculate next year's trips when status rolls over ---
   const prevNextYearStatusRef = useRef<StatusName>(yearDataNext.startingStatus);
 
   useEffect(() => {
@@ -524,9 +544,9 @@ const AppContent: React.FC = () => {
   if (storageMode === "loading") {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
+        <div className="flex flex-col items-center text-center">
           <Logo />
-          <h2 className="mt-4 text-xl font-semibold text-gray-700">Connecting...</h2>
+          <h2 className="mt-4 text-xl font-semibold text-gray-700">Loading...</h2>
         </div>
       </div>
     );
@@ -556,89 +576,52 @@ const AppContent: React.FC = () => {
             </div>
             <div className="flex items-center gap-4">
               {userId ? (
-                <span className="text-xs bg-green-100 text-green-800 font-medium px-2 py-0.5 rounded-full">
-                  Hi {userDisplayName || userEmail?.split("@")[0] || "User"}!
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full">
+                  {isSyncing
+                    ? "Syncing local data to cloud..."
+                    : `Hi ${userDisplayName || userEmail?.split("@")[0] || "User"}, your data is synced!`}
                 </span>
               ) : (
-                <span className="text-xs bg-yellow-100 text-yellow-800 font-medium px-2 py-0.5 rounded-full">
-                  Guest Mode
-                </span>
+                <div className="flex items-center gap-3">
+                  {authError ? (
+                    <p className="text-center text-red-400 text-xs font-medium px-2 py-0.5 rounded-full">{authError}</p>
+                  ) : (
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-full">
+                      Sign in to save your status progress and sync across devices.
+                    </span>
+                  )}
+
+                  <button
+                    onClick={handleGoogleSignIn}
+                    className="relative inline-flex items-center hover:cursor-pointer justify-center h-10 px-5 bg-white border border-gray-300 rounded-full shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-all duration-200 overflow-hidden"
+                    title="Sign in with Google"
+                  >
+                    <div className="absolute inset-0 bg-gray-100 opacity-0 hover:opacity-100 transition-opacity duration-200"></div>
+                    <div className="relative flex items-center gap-2">
+                      <div className="w-4 h-4">
+                        <GoogleIcon />
+                      </div>
+                      <span className="text-sm font-medium text-gray-700">Sign in</span>
+                    </div>
+                  </button>
+                </div>
               )}
-              <button
-                onClick={handleOpenSettingsModal}
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                title={userId ? "Open Settings" : "User Profile"}
-              >
-                {userId && userPhotoURL ? (
+              {userId && userPhotoURL && (
+                <button
+                  onClick={handleOpenSettingsModal}
+                  className="flex items-center hover:cursor-pointer justify-center w-14 h-14 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  title={userId ? "Open Settings" : "User Profile"}
+                >
                   <img
                     src={userPhotoURL}
                     alt="Profile"
-                    className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-gray-200"
                   />
-                ) : (
-                  <span className="text-gray-600">
-                    <UserIcon />
-                  </span>
-                )}
-              </button>
+                </button>
+              )}
             </div>
           </div>
         </header>
-
-        {/* --- Sign-In Bar --- */}
-        {!userId && !envProvidedAuth && storageMode === "local" && (
-          <div className="bg-gray-800 text-white">
-            <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p className="text-sm text-center sm:text-left">Sign in to save your data to the cloud.</p>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handleGoogleSignIn}
-                  className="flex items-center justify-center w-10 h-10 rounded-full bg-white text-gray-700 shadow-sm hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-colors"
-                  title="Sign in with Google"
-                >
-                  <GoogleIcon />
-                </button>
-              </div>
-            </div>
-            {authError && <p className="text-center text-red-400 text-xs pb-2">{authError}</p>}
-          </div>
-        )}
-
-        {userId && storageMode === "firestore" && (
-          <div className="bg-green-800 text-white">
-            <div className="container mx-auto max-w-5xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-3 text-sm">
-                {userPhotoURL && (
-                  <img src={userPhotoURL} alt="Profile" className="w-8 h-8 rounded-full border-2 border-white/20" />
-                )}
-                <div className="text-center sm:text-left">
-                  {isSyncing ? (
-                    <span className="flex items-center gap-2">
-                      <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                      🔄 Syncing local data to cloud...
-                    </span>
-                  ) : (
-                    <div>
-                      <div className="font-medium">
-                        ✅ Welcome back, {userDisplayName || userEmail?.split("@")[0] || "User"}!
-                      </div>
-                      <div className="text-xs opacity-90">Your data is synced to the cloud</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={firebaseSignOut}
-                disabled={isSyncing}
-                className={`flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-800 focus:ring-red-500 ${
-                  isSyncing ? "bg-gray-500 text-gray-300 cursor-not-allowed" : "bg-red-600 text-white hover:bg-red-700"
-                }`}
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-        )}
 
         <main className="container mx-auto max-w-5xl p-4 mt-6">
           <YearToggle
