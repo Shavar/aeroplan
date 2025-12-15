@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import type { TripWithCalculations, Trip, FareName } from "@/types";
 import { FARE_OPTIONS, MODAL_OVERLAY_CLASS } from "@/constants";
-import { XIcon } from "@/icons";
 import { calculateTripEarnings } from "@/utils";
 import { useAppState, useData } from "@/contexts";
 
@@ -88,8 +87,8 @@ export const TripModal: React.FC<TripModalProps> = ({ trip, onClose, onSave }) =
         <form onSubmit={handleSubmit}>
           <div className="flex justify-between items-center p-6 border-b">
             <h2 className="text-xl font-semibold">{trip ? "Edit Trip" : "Add New Trip"}</h2>
-            <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-              <XIcon />
+            <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 hover:cursor-pointer">
+              <span className="material-symbols-outlined">close</span>
             </button>
           </div>
 
@@ -175,13 +174,13 @@ export const TripModal: React.FC<TripModalProps> = ({ trip, onClose, onSave }) =
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-md border border-gray-300 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
+              className="px-4 py-2 rounded-full shadow-lg bg-white text-gray-700 text-sm font-medium border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 hover:cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+              className="px-4 py-2 rounded-full shadow-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 hover:cursor-pointer"
             >
               {trip ? "Save Changes" : "Add Trip"}
             </button>

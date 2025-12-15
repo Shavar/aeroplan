@@ -30,9 +30,9 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
         </div>
         <button
           onClick={onAddTrip}
-          className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full shadow-lg hover:shadow-glow transition-all duration-300 flex items-center gap-2 text-sm font-medium"
+          className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full shadow-lg hover:shadow-glow transition-all duration-300 flex items-center gap-2 text-sm font-medium hover:cursor-pointer"
         >
-          <span className="material-icons-round text-sm">add</span>
+          <span className="material-symbols-outlined text-sm">add</span>
           Add Trip
         </button>
       </div>

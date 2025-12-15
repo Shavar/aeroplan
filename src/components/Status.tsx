@@ -80,7 +80,7 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
             <button
               onClick={handleOpenSettingsModal}
               disabled={!isCurrentYear}
-              className={`group bg-white dark:bg-gray-800 border px-4 py-2 rounded-full shadow-lg font-medium text-sm transition-all duration-300 shadow-sm flex items-center gap-2 ${
+              className={`group bg-white dark:bg-gray-800 border px-4 py-2 rounded-full shadow-lg font-medium text-sm transition-all duration-300 shadow-sm flex items-center gap-2 hover:cursor-pointer ${
                 isCurrentYear
                   ? "border-red-600 text-red-600 bg-red-600 hover:text-white hover:bg-red-700 hover:bg-red-600 focus:ring-red-500 hover:shadow-glow "
                   : "border-gray-300 text-gray-500 cursor-not-allowed"

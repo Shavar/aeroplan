@@ -1,6 +1,5 @@
 import React from "react";
 import type { Trip } from "@/types";
-import { InfoIcon, EditIcon, TrashIcon } from "@/icons";
 import { formatNumber } from "@/utils";
 
 /**
@@ -54,21 +53,21 @@ export const TripItem: React.FC<TripItemProps> = ({
               className="p-2 text-gray-500 hover:text-blue-600"
               aria-label="Show calculation info"
             >
-              <InfoIcon />
+              <span className="material-symbols-outlined hover:cursor-pointer !text-lg">info</span>
             </button>
             <button
               onClick={() => onEdit(trip)}
               className="p-2 text-gray-500 hover:text-blue-600"
               aria-label="Edit trip"
             >
-              <EditIcon />
+              <span className="material-symbols-outlined hover:cursor-pointer !text-lg">edit_square</span>
             </button>
             <button
               onClick={() => onDelete(trip.id)}
               className="p-2 text-gray-500 hover:text-red-600"
               aria-label="Delete trip"
             >
-              <TrashIcon />
+              <span className="material-symbols-outlined hover:cursor-pointer !text-lg">delete</span>
             </button>
           </div>
         </div>
