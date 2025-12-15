@@ -1,4 +1,15 @@
 @import "tailwindcss";
+
+@theme {
+  --color-primary: #e31837; /* Air Canada Red */
+  --color-background-light: #f3f4f6; /* Cool Gray 100 */
+  --color-background-dark: #111827; /* Gray 900 */
+  --font-family-display: Inter, sans-serif;
+  --font-family-body: Inter, sans-serif;
+  --radius-default: 0.75rem;
+  --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-glow: 0 0 15px rgba(227, 24, 55, 0.3);
+}
 /* 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
