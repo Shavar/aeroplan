@@ -1,5 +1,6 @@
 import React from "react";
 import { formatNumber } from "@/utils";
+import { GridItem } from "@/components";
 import { useAppState, useData } from "@/contexts";
 
 /**
@@ -35,7 +36,7 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
   return (
     <div className="bg-white dark:bg-surface-dark rounded-3xl shadow-soft dark:shadow-none dark:border dark:border-subtle-dark overflow-hidden relative my-8">
       <div className="absolute top-0 right-0 p-6 opacity-10 pointer-events-none">
-        <svg className="w-64 h-64 text-primary fill-current transform rotate-12" viewBox="0 0 24 24">
+        <svg className="w-64 h-64 text-red-600 fill-current transform rotate-12" viewBox="0 0 24 24">
           <path d="M12,2C6.48,2,2,6.48,2,12s4.48,10,10,10s10-4.48,10-10S17.52,2,12,2z M12.88,16.5l0.66-2.2 c0.66,0.22,1.32,0.44,1.98,0.66l-0.88-2.64c0.88,0.22,1.76,0.22,2.42,0.22c-1.32-1.1-2.64-1.98-3.96-3.08l-1.32,1.98 c0-1.1-0.22-2.2-0.22-3.3c-0.22,1.1-0.22,2.2-0.22,3.3l-1.32-1.98c-1.32,1.1-2.64,1.98-3.96,3.08c0.66,0,1.54,0,2.42-0.22 l-0.88,2.64c0.66-0.22,1.32-0.44,1.98-0.66L11.12,16.5C11.12,16.5,12.88,16.5,12.88,16.5z"></path>
         </svg>
       </div>
@@ -49,13 +50,9 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
               <p className="text-gray-600 text-sm font-normal leading-normal">{currentLabels.description}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-6 bg-gray-50 dark:bg-black/20 rounded-2xl border border-transparent dark:border-subtle-dark hover:border-primary/20 transition duration-300">
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
-                  Elite Status
-                </p>
-                <p className="text-3xl text-primary">{currentYearData.startingStatus}</p>
-              </div>
-              <div className="p-6 bg-gray-50 dark:bg-black/20 rounded-2xl border border-transparent dark:border-subtle-dark hover:border-primary/20 transition duration-300">
+              <GridItem title="Elite Status" value={currentYearData.startingStatus} highlight={true} />
+
+              <div className="p-6 bg-gray-50 dark:bg-black/20 rounded-2xl border border-transparent dark:border-subtle-dark hover:border-red-600 transition duration-300">
                 <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
                   <span>SQC</span>
                   {showBonusIndicator && (
@@ -69,12 +66,7 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
                 </p>
                 <p className="text-3xl text-gray-900 dark:text-white">{formatNumber(sqc)}</p>
               </div>
-              <div className="p-6 bg-gray-50 dark:bg-black/20 rounded-2xl border border-transparent dark:border-subtle-dark hover:border-primary/20 transition duration-300">
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
-                  Points
-                </p>
-                <p className="text-3xl text-gray-900 dark:text-white">{formatNumber(points)}</p>
-              </div>
+              <GridItem title="Points" value={formatNumber(points)} />
             </div>
 
             <button
@@ -92,15 +84,22 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
           </div>
           <div className="lg:col-span-5 flex flex-col items-center justify-center p-6 bg-gray-50/50 dark:bg-black/20 rounded-2xl border border-gray-200 dark:border-subtle-dark">
             <div className="w-full text-center mb-6">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Progress to {currentTotals.nextStatusInfo.name}
-              </h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {formatNumber(currentTotals.totalProjectedSqc)} / {formatNumber(currentTotals.nextStatusInfo.sqc)} SQC
-              </p>
+              {currentTotals.achievedStatusName === "Super Elite" ? (
+                <div className="text-center text-lg font-semibold text-green-600 pt-6">Super Elite Achieved!</div>
+              ) : (
+                <>
+                  <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Progress to {currentTotals.nextStatusInfo.name}
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {formatNumber(currentTotals.totalProjectedSqc)} / {formatNumber(currentTotals.nextStatusInfo.sqc)}{" "}
+                    SQC
+                  </p>
+                </>
+              )}
             </div>
             <div className="relative w-56 h-56">
-              <svg className="circular-chart text-primary w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+              <svg className="circular-chart text-red-600 w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                 <path
                   className="circle-bg"
                   d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -117,7 +116,14 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
               </div>
             </div>
             <div className="mt-6 text-center text-xs text-gray-400">
-              {formatNumber(currentTotals.nextStatusInfo.sqc - currentTotals.totalProjectedSqc)} SQC to reach next tier
+              {currentTotals.achievedStatusName !== "Super Elite" ? (
+                <span>
+                  {formatNumber(currentTotals.nextStatusInfo.sqc - currentTotals.totalProjectedSqc)} SQC to reach next
+                  tier
+                </span>
+              ) : (
+                <span>Sheeeeeet.</span>
+              )}
             </div>
           </div>
         </div>

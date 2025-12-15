@@ -10,3 +10,4 @@ export { StatusTracker } from "./StatusTracker";
 export { ConfirmDelete } from "./modals/ConfirmDelete";
 export { Settings } from "./modals/Settings";
 export { GoogleSignInButton } from "./GoogleSignInButton";
+export { GridItem } from "./GridItem";
