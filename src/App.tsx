@@ -621,7 +621,7 @@ const AppContent: React.FC = () => {
 
           <Status handleOpenSettingsModal={handleOpenSettingsModal} />
 
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-6">
             <div className="flex flex-col w-1/3">
               <StatusTracker />
             </div>

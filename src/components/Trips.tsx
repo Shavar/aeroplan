@@ -20,8 +20,8 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
   let cumulativePoints = Number(currentYearData.startingAeroplanPoints) || 0;
 
   return (
-    <>
-      <div className="flex justify-between items-end mb-4">
+    <div className="bg-white p-8 rounded-3xl shadow-soft">
+      <div className="flex justify-between items-end mb-6">
         <div className="flex flex-1 flex-col align-end">
           <div className="text-2xl font-semibold text-gray-600 md-4">Upcoming Trips</div>
           <div className="text-sm text-gray-600">
@@ -36,30 +36,29 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
           Add Trip
         </button>
       </div>
-      <div className="bg-white p-6 rounded-lg shadow">
-        <div className="flex justify-between items-center mb-4"></div>
-        <div className="space-y-4">
-          {sortedTripsForYear.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">No trips added for this year.</p>
-          ) : (
-            sortedTripsForYear.map((trip) => {
-              cumulativeSqc += trip.calculatedSqc;
-              cumulativePoints += trip.calculatedPoints;
-              return (
-                <TripItem
-                  key={trip.id}
-                  trip={trip}
-                  cumulativeSqc={cumulativeSqc}
-                  cumulativePoints={cumulativePoints}
-                  onEdit={onEditTrip}
-                  onDelete={onDeleteTrip}
-                  onShowInfo={onShowInfo} // Pass handler down
-                />
-              );
-            })
-          )}
-        </div>
+
+      <div className="flex justify-between items-center mb-4"></div>
+      <div className="space-y-4">
+        {sortedTripsForYear.length === 0 ? (
+          <p className="text-center text-gray-500 py-8">No trips added for this year.</p>
+        ) : (
+          sortedTripsForYear.map((trip) => {
+            cumulativeSqc += trip.calculatedSqc;
+            cumulativePoints += trip.calculatedPoints;
+            return (
+              <TripItem
+                key={trip.id}
+                trip={trip}
+                cumulativeSqc={cumulativeSqc}
+                cumulativePoints={cumulativePoints}
+                onEdit={onEditTrip}
+                onDelete={onDeleteTrip}
+                onShowInfo={onShowInfo} // Pass handler down
+              />
+            );
+          })
+        )}
       </div>
-    </>
+    </div>
   );
 };

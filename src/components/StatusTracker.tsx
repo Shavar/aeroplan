@@ -10,7 +10,7 @@ export const StatusTracker: React.FC = () => {
   const { currentTotals } = useData();
 
   return (
-    <>
+    <div className="bg-white p-8 rounded-3xl shadow-soft">
       <div className="text-2xl font-semibold text-gray-600">Projections for {selectedYear}</div>
       <div className="text-sm text-gray-600 mb-4">Estimated using status, balances, and trips.</div>
       <div className="flex flex-col justify-between">
@@ -35,7 +35,7 @@ export const StatusTracker: React.FC = () => {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
