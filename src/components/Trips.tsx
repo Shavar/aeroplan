@@ -1,7 +1,6 @@
 import React from "react";
 import type { Trip } from "@/types";
 import { TripItem } from "./TripItem";
-import { PlusIcon } from "@/icons";
 import { useData } from "@/contexts";
 
 /**
@@ -31,9 +30,9 @@ export const Trips: React.FC<TripListProps> = ({ onAddTrip, onEditTrip, onDelete
         </div>
         <button
           onClick={onAddTrip}
-          className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+          className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-full shadow-lg hover:shadow-glow transition-all duration-300 flex items-center gap-2 text-sm font-medium"
         >
-          <PlusIcon />
+          <span className="material-icons-round text-sm">add</span>
           Add Trip
         </button>
       </div>

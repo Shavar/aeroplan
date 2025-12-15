@@ -1,4 +1,4 @@
-export type StatusName = "None" | "Aeroplan 25K" | "Aeroplan 35K" | "Aeroplan 50K" | "Aeroplan 75K" | "Super Elite";
+export type StatusName = "None" | "25K" | "35K" | "50K" | "75K" | "Super Elite";
 export type FareName =
   | "Economy Basic"
   | "Economy Standard"

@@ -11,7 +11,7 @@ interface YearToggleProps {
 }
 
 export const YearToggle: React.FC<YearToggleProps> = ({ currentYear, nextYear, selectedYear, onSelectYear }) => {
-  const baseClasses = "relative px-8 py-2 rounded-full text-sm font-semibold";
+  const baseClasses = "relative px-8 py-2 rounded-full text-sm font-semibold hover:cursor-pointer";
   const activeClasses = "text-white bg-red-600 shadow-lg transition-all transform hover:scale-105 z-10";
   const inactiveClasses =
     "px-8 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-red-600 transition-colors";

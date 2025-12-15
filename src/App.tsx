@@ -13,17 +13,7 @@ import {
   saveYearDataToLocal,
   saveTripsToLocal,
 } from "@/utils";
-import {
-  Trips,
-  Status,
-  InfoModal,
-  TripModal,
-  ConfirmDelete,
-  Settings,
-  StatusTracker,
-  ProgressBar,
-  YearToggle,
-} from "@/components";
+import { Trips, Status, InfoModal, TripModal, ConfirmDelete, Settings, StatusTracker, YearToggle } from "@/components";
 import { Logo, GoogleIcon } from "@/icons";
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -567,12 +557,10 @@ const AppContent: React.FC = () => {
       currentTrips={currentTrips}
     >
       <div className="min-h-screen bg-gray-100 font-sans text-gray-800">
-        <header className="bg-white shadow-sm">
-          <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-red-600">
-                <Logo />
-              </span>
+        <header className="bg-white dark:bg-black/40 backdrop-blur-md sticky top-0 z-12 border border-gray-200 dark:border-subtle-dark">
+          <div className="container mx-auto max-w-5xl px-2 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <Logo />
             </div>
             <div className="flex items-center gap-4">
               {userId ? (
@@ -632,8 +620,6 @@ const AppContent: React.FC = () => {
           />
 
           <Status handleOpenSettingsModal={handleOpenSettingsModal} />
-
-          <ProgressBar />
 
           <div className="flex flex-wrap gap-4">
             <div className="flex flex-col w-1/3">
