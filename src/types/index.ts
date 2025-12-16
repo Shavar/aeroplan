@@ -100,7 +100,6 @@ export interface UseDataOperationsProps extends BaseDataOperationsProps {
 export interface UseDataSyncProps extends BaseDataOperationsProps {
   nextYear: number;
   setIsSyncing: Dispatch<SetStateAction<boolean>>;
-  analytics: AnalyticsEvents;
   yearDataNext: YearData;
   analyticsEvents: AnalyticsEvents;
 }
