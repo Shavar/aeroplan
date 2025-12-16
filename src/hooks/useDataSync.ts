@@ -1,5 +1,15 @@
 import { useEffect, useCallback, useRef } from "react";
-import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection, addDoc, getDocs } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  collection,
+  addDoc,
+  getDocs,
+  type Firestore,
+} from "firebase/firestore";
 import type { YearData, Trip, UseDataSyncProps } from "@/types";
 import { DEFAULT_YEAR_DATA } from "@/constants";
 import {
@@ -40,8 +50,16 @@ export const useDataSync = ({
         const localYearData = loadYearDataFromLocal(currentYear);
         const localTrips = loadTripsFromLocal();
 
-        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
-        const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
+        const yearDataRef = doc(
+          db as Firestore,
+          "artifacts",
+          appId,
+          "users",
+          userId,
+          "aeroplanData",
+          String(currentYear)
+        );
+        const tripsColRef = collection(db as Firestore, "artifacts", appId, "users", userId, "trips");
 
         const [yearDataSnap, tripsSnap] = await Promise.all([getDoc(yearDataRef), getDocs(tripsColRef)]);
 
@@ -140,7 +158,15 @@ export const useDataSync = ({
       if (storageMode === "firestore" && userId && db && isMounted) {
         console.log(`Loading data from Firestore for user ${userId}...`);
 
-        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
+        const yearDataRef = doc(
+          db as Firestore,
+          "artifacts",
+          appId,
+          "users",
+          userId,
+          "aeroplanData",
+          String(currentYear)
+        );
         getDoc(yearDataRef)
           .then((docSnap) => {
             if (isMounted) {
@@ -153,7 +179,7 @@ export const useDataSync = ({
           })
           .catch((error) => console.error("Error loading year data:", error));
 
-        const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
+        const tripsColRef = collection(db as Firestore, "artifacts", appId, "users", userId, "trips");
         const unsubscribe = onSnapshot(
           tripsColRef,
           (snapshot) => {
@@ -226,7 +252,7 @@ export const useDataSync = ({
               trip.fareType,
               currentStatus
             );
-            const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", trip.id);
+            const tripRef = doc(db as Firestore, "artifacts", appId, "users", userId, "trips", trip.id);
             await updateDoc(tripRef, {
               calculatedSqc: calculatedSqc,
               calculatedPoints: calculatedPoints,
