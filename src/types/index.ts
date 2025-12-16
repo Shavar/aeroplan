@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+
 export type StatusName = "None" | "25K" | "35K" | "50K" | "75K" | "Super Elite";
 export type FareName =
   | "Economy Basic"
@@ -53,4 +55,52 @@ export interface Totals {
   achievedStatusInfo: StatusLevel;
   nextStatusInfo: StatusLevel;
   progressToNextStatus: number;
+}
+
+// Base interface for data operations hooks
+export interface BaseDataOperationsProps {
+  storageMode: string;
+  userId: string | null;
+  db: unknown;
+  appId: string;
+  currentYear: number;
+  selectedYear: number;
+  yearDataCurrent: YearData;
+  trips: Trip[];
+  setYearDataCurrent: Dispatch<SetStateAction<YearData>>;
+  setTrips: Dispatch<SetStateAction<Trip[]>>;
+}
+
+// Analytics events type
+export interface AnalyticsEvents {
+  // User actions
+  tripCreated: (data: { destination?: string; tripType?: string }) => void;
+  tripUpdated: (data: { tripId: string; field: string }) => void;
+  tripDeleted: (data: { tripId: string }) => void;
+
+  // Status tracking
+  statusChecked: (data: { airline?: string; frequent?: boolean }) => void;
+  statusEarned: (data: { status: string; airline: string }) => void;
+
+  // App navigation
+  pageView: (data: { page: string; user_type: string; user_id: string }) => void;
+
+  // Settings
+  settingsChanged: (data: { setting: string; value: string }) => void;
+}
+
+// Interface for useDataOperations hook
+export interface UseDataOperationsProps extends BaseDataOperationsProps {
+  editingTrip: Trip | null;
+  handleCloseModal: () => void;
+  analyticsEvents: AnalyticsEvents;
+}
+
+// Interface for useDataSync hook
+export interface UseDataSyncProps extends BaseDataOperationsProps {
+  nextYear: number;
+  setIsSyncing: Dispatch<SetStateAction<boolean>>;
+  analytics: AnalyticsEvents;
+  yearDataNext: YearData;
+  analyticsEvents: AnalyticsEvents;
 }
