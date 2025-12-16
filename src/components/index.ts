@@ -1,6 +1,8 @@
 export { ToggleSwitch } from "./ToggleSwitch";
 export { CurrentStatusForm } from "./Settings";
 export { YearToggle } from "./YearToggle";
+export { Header } from "./Header";
+export { Loading } from "./Loading";
 export { Trips } from "./Trips";
 export { TripItem } from "./TripItem";
 export { Status } from "./Status";
