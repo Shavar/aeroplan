@@ -557,7 +557,7 @@ const AppContent: React.FC = () => {
       currentTrips={currentTrips}
     >
       <div className="min-h-screen bg-gray-100 font-sans text-gray-800">
-        <header className="backdrop-blur-md sticky top-0 z-12 border border-gray-200 dark:border-subtle-dark">
+        <header className="bg-white/80 backdrop-blur-md sticky top-0 z-12 border border-gray-200 dark:border-subtle-dark">
           <div className="container mx-auto max-w-5xl px-2 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <Logo />
