@@ -34,7 +34,6 @@ export const useDataSync = ({
   setYearDataCurrent,
   setTrips,
   setIsSyncing,
-  analytics,
   analyticsEvents,
   yearDataNext,
 }: UseDataSyncProps) => {
@@ -118,7 +117,7 @@ export const useDataSync = ({
         saveYearDataToLocal(currentYear, mergedYearData);
         saveTripsToLocal(mergedTrips);
 
-        if (analytics && tripsToSync.length > 0) {
+        if (tripsToSync.length > 0) {
           analyticsEvents.settingsChanged({
             setting: "data_sync",
             value: `${tripsToSync.length}_trips_synced`,
@@ -132,7 +131,7 @@ export const useDataSync = ({
         setIsSyncing(false);
       }
     },
-    [db, appId, currentYear, analytics, analyticsEvents, setYearDataCurrent, setTrips, setIsSyncing]
+    [db, appId, currentYear, analyticsEvents, setYearDataCurrent, setTrips, setIsSyncing]
   );
 
   // --- Sync Trigger Effect ---

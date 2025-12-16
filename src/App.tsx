@@ -118,9 +118,9 @@ const AppContent: React.FC = () => {
     setYearDataCurrent,
     setTrips,
     setIsSyncing,
-    analytics,
     analyticsEvents,
     yearDataNext,
+    analyticsEvents, // Pass analyticsEvents instead of analytics to fix type error
   });
 
   // --- Data Operations Hook ---

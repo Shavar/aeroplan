@@ -12,12 +12,11 @@ import {
 import { getFirestore, setLogLevel, type Firestore } from "firebase/firestore";
 import { getAnalytics, logEvent, type Analytics } from "firebase/analytics";
 import { firebaseConfig, appId as configAppId } from "@/config/firebase";
-import type { AnalyticsEvents } from "@/types";
 
 interface UseFirebaseReturn {
   auth: Auth | null;
   db: Firestore | null;
-  analytics: AnalyticsEvents;
+  analytics: Analytics | null;
   userId: string | null;
   user: User | null;
   userDisplayName: string | null;
