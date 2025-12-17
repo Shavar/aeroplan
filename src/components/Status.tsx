@@ -78,7 +78,7 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
                   : "border-gray-300 text-gray-500 cursor-not-allowed"
               }`}
             >
-              <span className="material-icons-round text-lg group-hover:rotate-180 transition-transform">sync</span>
+              <span className="material-icons-round text-lg transition-transform">update</span>
               Update Elite Status
             </button>
           </div>
