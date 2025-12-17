@@ -198,7 +198,7 @@ const AppContent: React.FC = () => {
           onOpenSettingsModal={handleOpenSettingsModal}
         />
 
-        <main className="container mx-auto max-w-5xl p-4 mt-6">
+        <main className="container mx-auto max-w-5xl mt-6">
           <YearToggle
             currentYear={currentYear}
             nextYear={nextYear}
