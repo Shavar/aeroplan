@@ -2,11 +2,11 @@ import type { StatusName, FareName, StatusLevel, YearData } from "@/types";
 
 // Type for the STATUS_LEVELS constant
 export const STATUS_LEVELS: Record<StatusName, StatusLevel> = {
-  None: { name: "None", sqc: 0, pointsMultiplier: 1, next: "Aeroplan 25K" },
-  "Aeroplan 25K": { name: "Aeroplan 25K", sqc: 25000, pointsMultiplier: 2, next: "Aeroplan 35K" },
-  "Aeroplan 35K": { name: "Aeroplan 35K", sqc: 35000, pointsMultiplier: 3, next: "Aeroplan 50K" },
-  "Aeroplan 50K": { name: "Aeroplan 50K", sqc: 50000, pointsMultiplier: 4, next: "Aeroplan 75K" },
-  "Aeroplan 75K": { name: "Aeroplan 75K", sqc: 75000, pointsMultiplier: 5, next: "Super Elite" },
+  None: { name: "None", sqc: 0, pointsMultiplier: 1, next: "25K" },
+  "25K": { name: "25K", sqc: 25000, pointsMultiplier: 2, next: "35K" },
+  "35K": { name: "35K", sqc: 35000, pointsMultiplier: 3, next: "50K" },
+  "50K": { name: "50K", sqc: 50000, pointsMultiplier: 4, next: "75K" },
+  "75K": { name: "75K", sqc: 75000, pointsMultiplier: 5, next: "Super Elite" },
   "Super Elite": { name: "Super Elite", sqc: 125000, pointsMultiplier: 6, next: "Super Elite" },
 };
 

@@ -1,6 +1,5 @@
 import React from "react";
 import type { Trip } from "@/types";
-import { InfoIcon, EditIcon, TrashIcon } from "@/icons";
 import { formatNumber } from "@/utils";
 
 /**
@@ -24,7 +23,7 @@ export const TripItem: React.FC<TripItemProps> = ({
   onShowInfo,
 }) => {
   return (
-    <div className="border border-gray-200 rounded-lg p-4">
+    <div className="border border-gray-200 rounded-2xl p-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
         <div className="flex-1 mb-3 sm:mb-0">
           <div className="flex items-center gap-3">
@@ -51,24 +50,24 @@ export const TripItem: React.FC<TripItemProps> = ({
           <div className="flex gap-1.5">
             <button
               onClick={() => onShowInfo(trip)}
-              className="p-2 text-gray-500 hover:text-blue-600"
+              className="p-2 text-gray-500 hover:text-blue-600 hover:cursor-pointer"
               aria-label="Show calculation info"
             >
-              <InfoIcon />
+              <span className="material-symbols-outlined !text-lg">info</span>
             </button>
             <button
               onClick={() => onEdit(trip)}
-              className="p-2 text-gray-500 hover:text-blue-600"
+              className="p-2 text-gray-500 hover:text-blue-600 hover:cursor-pointer "
               aria-label="Edit trip"
             >
-              <EditIcon />
+              <span className="material-symbols-outlined !text-lg">edit_square</span>
             </button>
             <button
               onClick={() => onDelete(trip.id)}
-              className="p-2 text-gray-500 hover:text-red-600"
+              className="p-2 text-gray-500 hover:text-red-600 hover:cursor-pointer "
               aria-label="Delete trip"
             >
-              <TrashIcon />
+              <span className="material-symbols-outlined !text-lg">delete</span>
             </button>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import React from "react";
 import { formatNumber } from "@/utils";
+import { GridItem } from "@/components";
 import { useAppState, useData } from "@/contexts";
-import { InfoIcon } from "@/icons";
 
 /**
  * Displays the projected status and progress bar for the selected year.
@@ -12,22 +12,16 @@ interface StatusProps {
 
 export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
   const { selectedYear, currentYear, nextYear } = useAppState();
-  const { currentYearData } = useData();
+  const { currentYearData, currentTotals } = useData();
 
   const labels = {
     current: {
       heading: "Current Status & Balances",
       description: `Your current status and balances for ${currentYear}. Keep this updated with the balance of your Aeroplan activity.`,
-      status: "Status",
-      sqc: "Current SQC",
-      points: "Current Points",
     },
     next: {
-      heading: "Starting Status",
+      heading: "Status",
       description: `Projected starting Elite status and balances for ${nextYear} based on your ${currentYear} balance and planned trips.`,
-      status: "Starting Status",
-      sqc: "Starting SQC",
-      points: "Starting Points",
     },
   };
 
@@ -40,59 +34,100 @@ export const Status: React.FC<StatusProps> = ({ handleOpenSettingsModal }) => {
   const appliedHeadStartBonus = currentYearData.appliedHeadStartBonus || 0;
 
   return (
-    <>
-      <div className="flex flex-wrap justify-between items-end gap-4 mb-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-gray-600 font-semibold text-2xl">{currentLabels.heading}</p>
-          <p className="text-gray-600 text-sm font-normal leading-normal">{currentLabels.description}</p>
-        </div>
-        <div className="flex justify-end">
-          <div className="flex-shrink-0 w-full md:w-auto">
+    <div className="bg-white dark:bg-surface-dark rounded-3xl shadow-soft dark:shadow-none dark:border dark:border-subtle-dark overflow-hidden relative my-8">
+      <div className="absolute top-0 right-0 p-6 opacity-10 pointer-events-none">
+        <svg className="w-64 h-64 text-red-600 fill-current transform rotate-12" viewBox="0 0 24 24">
+          <path d="M12,2C6.48,2,2,6.48,2,12s4.48,10,10,10s10-4.48,10-10S17.52,2,12,2z M12.88,16.5l0.66-2.2 c0.66,0.22,1.32,0.44,1.98,0.66l-0.88-2.64c0.88,0.22,1.76,0.22,2.42,0.22c-1.32-1.1-2.64-1.98-3.96-3.08l-1.32,1.98 c0-1.1-0.22-2.2-0.22-3.3c-0.22,1.1-0.22,2.2-0.22,3.3l-1.32-1.98c-1.32,1.1-2.64,1.98-3.96,3.08c0.66,0,1.54,0,2.42-0.22 l-0.88,2.64c0.66-0.22,1.32-0.44,1.98-0.66L11.12,16.5C11.12,16.5,12.88,16.5,12.88,16.5z"></path>
+        </svg>
+      </div>
+      <div className="p-8 lg:p-8 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-8">
+            <div>
+              <div className="flex justify-between items-start mb-2">
+                <h2 className="text-gray-600 font-semibold text-2xl">{currentLabels.heading}</h2>
+              </div>
+              <p className="text-gray-600 text-sm font-normal leading-normal">{currentLabels.description}</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <GridItem title="Elite Status" value={currentYearData.startingStatus} highlight={true} />
+
+              <div className="p-6 bg-gray-50 dark:bg-black/20 rounded-2xl border border-transparent dark:border-subtle-dark hover:border-red-600 transition duration-300">
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+                  <span>SQC</span>
+                  {showBonusIndicator && (
+                    <span
+                      className="text-xs font-medium bg-green-100 text-green-800 px-2 py-0.5 rounded-full"
+                      title={`+${formatNumber(appliedHeadStartBonus)} SQC Head Start bonus`}
+                    >
+                      +10%
+                    </span>
+                  )}
+                </p>
+                <p className="text-3xl text-gray-900 dark:text-white">{formatNumber(sqc)}</p>
+              </div>
+              <GridItem title="Points" value={formatNumber(points)} />
+            </div>
+
             <button
               onClick={handleOpenSettingsModal}
               disabled={!isCurrentYear}
-              className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${
+              className={`group bg-white dark:bg-gray-800 border px-4 py-2 rounded-full shadow-lg font-medium text-sm transition-all duration-300 shadow-sm flex items-center gap-2 hover:cursor-pointer ${
                 isCurrentYear
-                  ? "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500"
-                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                  ? "border-red-600 text-red-600 bg-red-600 hover:text-white hover:bg-red-700 hover:bg-red-600 focus:ring-red-500 hover:shadow-glow "
+                  : "border-gray-300 text-gray-500 cursor-not-allowed"
               }`}
             >
-              <InfoIcon />
+              <span className="material-icons-round text-lg group-hover:rotate-180 transition-transform">sync</span>
               Update Elite Status
             </button>
           </div>
-        </div>
-      </div>
-      <div className="flex flex-wrap justify-between gap-4 mb-6">
-        <div className="flex-1 bg-white p-6 rounded-lg shadow">
-          <div className="text-center md:text-left">
-            <div className="text-sm text-gray-600">{currentLabels.status}</div>
-            <div className="text-2xl font-bold text-red-600">{currentYearData.startingStatus}</div>
-          </div>
-        </div>
-        <div className="flex-1 bg-white p-6 rounded-lg shadow">
-          <div className="text-center md:text-left">
-            <div className="text-sm text-gray-600 flex items-center justify-center md:justify-start gap-1.5">
-              <span>{currentLabels.sqc}</span>
-              {showBonusIndicator && (
-                <span
-                  className="text-xs font-medium bg-green-100 text-green-800 px-2 py-0.5 rounded-full"
-                  title={`+${formatNumber(appliedHeadStartBonus)} SQC Head Start bonus`}
-                >
-                  +10%
-                </span>
+          <div className="lg:col-span-5 flex flex-col items-center justify-center p-6 bg-gray-50/50 dark:bg-black/20 rounded-2xl border border-gray-200 dark:border-subtle-dark">
+            <div className="w-full text-center mb-6">
+              {currentTotals.achievedStatusName === "Super Elite" ? (
+                <div className="text-center text-lg font-semibold text-green-600 pt-6">Super Elite Achieved!</div>
+              ) : (
+                <>
+                  <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Progress to {currentTotals.nextStatusInfo.name}
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {formatNumber(currentTotals.totalProjectedSqc)} / {formatNumber(currentTotals.nextStatusInfo.sqc)}{" "}
+                    SQC
+                  </p>
+                </>
               )}
             </div>
-            <div className="text-2xl font-bold text-gray-900">{formatNumber(sqc)}</div>
-          </div>
-        </div>
-        <div className="flex-1 bg-white p-6 rounded-lg shadow">
-          <div className="text-center md:text-left">
-            <div className="text-sm text-gray-600">{currentLabels.points}</div>
-            <div className="text-2xl font-bold text-gray-900">{formatNumber(points)}</div>
+            <div className="relative w-56 h-56">
+              <svg className="circular-chart text-red-600 w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                <path
+                  className="circle-bg"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                ></path>
+                <path
+                  className="circle stroke-current"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  stroke-dasharray={`${currentTotals.progressToNextStatus}, 100`}
+                ></path>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-4xl font-display font-bold text-gray-900 dark:text-white">{`${Math.round(currentTotals.progressToNextStatus)}%`}</span>
+                <span className="text-xs text-gray-400 uppercase tracking-widest mt-1">Completed</span>
+              </div>
+            </div>
+            <div className="mt-6 text-center text-xs text-gray-400">
+              {currentTotals.achievedStatusName !== "Super Elite" ? (
+                <span>
+                  {formatNumber(currentTotals.nextStatusInfo.sqc - currentTotals.totalProjectedSqc)} SQC to reach next
+                  tier
+                </span>
+              ) : (
+                <span>Sheeeeeet.</span>
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 };

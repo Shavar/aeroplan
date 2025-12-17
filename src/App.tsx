@@ -1,18 +1,6 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, getDocs } from "firebase/firestore";
-import type { StatusName, YearData, Trip, TripWithCalculations, Totals } from "@/types";
-import { DEFAULT_YEAR_DATA } from "@/constants";
-import {
-  calculateTripEarnings,
-  filterTripsByYear,
-  sortTripsByDate,
-  calculateYearTotals,
-  calculateNextYearData,
-  loadYearDataFromLocal,
-  loadTripsFromLocal,
-  saveYearDataToLocal,
-  saveTripsToLocal,
-} from "@/utils";
+import React, { useMemo, useEffect, useCallback } from "react";
+import type { Trip, Totals } from "@/types";
+import { filterTripsByYear, sortTripsByDate, calculateYearTotals, calculateNextYearData } from "@/utils";
 import {
   Trips,
   Status,
@@ -21,39 +9,45 @@ import {
   ConfirmDelete,
   Settings,
   StatusTracker,
-  ProgressBar,
   YearToggle,
+  Header,
+  Loading,
 } from "@/components";
-import { Logo, GoogleIcon } from "@/icons";
+
 import { useFirebase } from "@/hooks/useFirebase";
 import { useAnalytics } from "@/hooks/useAnalytics";
+import { useAppData } from "@/hooks/useAppData";
+import { useDataOperations } from "@/hooks/useDataOperations";
+import { useDataSync } from "@/hooks/useDataSync";
 import { AppStateProvider, DataProvider, useAppState } from "@/contexts";
 
 const AppContent: React.FC = () => {
   const { currentYear, nextYear, selectedYear, setSelectedYear } = useAppState();
 
-  // --- App Data State ---
-  // Store starting data ONLY for the base year (currentYear)
-  const [yearDataCurrent, setYearDataCurrent] = useState<YearData>({ ...DEFAULT_YEAR_DATA });
-  // Store all trips in a single array
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [isSyncing, setIsSyncing] = useState(false);
-
-  // --- UI State ---
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [editingTrip, setEditingTrip] = useState<Trip | null>(null);
-  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null); // Stores trip ID
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false); // New state for settings
-  const [infoTrip, setInfoTrip] = useState<Trip | null>(null); // New state for info modal
+  // --- Custom Hooks ---
+  const {
+    yearDataCurrent,
+    setYearDataCurrent,
+    trips,
+    setTrips,
+    isSyncing,
+    setIsSyncing,
+    isModalOpen,
+    editingTrip,
+    confirmingDelete,
+    setConfirmingDelete,
+    isSettingsModalOpen,
+    infoTrip,
+    setInfoTrip,
+    handleOpenModal,
+    handleCloseModal,
+    handleOpenSettingsModal,
+    handleCloseSettingsModal,
+    handleDataClear,
+  } = useAppData();
 
   // --- Firebase Integration ---
-  const handleDataClear = useCallback(() => {
-    setTrips([]);
-    setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
-  }, []);
-
   const handleUserStateChange = useCallback((userId: string | null, storageMode: "local" | "firestore") => {
-    // This callback is triggered when user state changes
     console.log(`User state changed: ${userId ? `User ${userId}` : "Guest"}, Storage: ${storageMode}`);
   }, []);
 
@@ -61,7 +55,6 @@ const AppContent: React.FC = () => {
     db,
     analytics,
     userId,
-    //user, // For user details
     userDisplayName,
     userEmail,
     userPhotoURL,
@@ -79,185 +72,6 @@ const AppContent: React.FC = () => {
   // --- Analytics Integration ---
   const analyticsEvents = useAnalytics(analytics);
 
-  // --- Data Sync Function ---
-  const syncLocalDataToFirebase = useCallback(
-    async (userId: string) => {
-      if (!db) return;
-
-      setIsSyncing(true);
-      console.log("🔄 Starting bidirectional data sync...");
-
-      try {
-        // Get local data
-        const localYearData = loadYearDataFromLocal(currentYear);
-        const localTrips = loadTripsFromLocal();
-
-        // Get Firebase data
-        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
-        const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
-
-        const [yearDataSnap, tripsSnap] = await Promise.all([getDoc(yearDataRef), getDocs(tripsColRef)]);
-
-        const firebaseYearData = yearDataSnap.exists() ? (yearDataSnap.data() as YearData) : null;
-        const firebaseTrips = tripsSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
-
-        // --- MERGE YEAR DATA ---
-        let mergedYearData = { ...DEFAULT_YEAR_DATA };
-        const hasLocalYearData = JSON.stringify(localYearData) !== JSON.stringify(DEFAULT_YEAR_DATA);
-
-        if (firebaseYearData && hasLocalYearData) {
-          // Both exist - use Firebase data but log the difference
-          console.log("📋 Using Firebase year data (both local and Firebase data exist)");
-          mergedYearData = firebaseYearData;
-        } else if (firebaseYearData) {
-          // Only Firebase data exists
-          console.log("📥 Using Firebase year data");
-          mergedYearData = firebaseYearData;
-        } else if (hasLocalYearData) {
-          // Only local data exists - sync to Firebase
-          console.log("📤 Syncing local year data to Firebase");
-          await setDoc(yearDataRef, localYearData);
-          mergedYearData = localYearData;
-        }
-
-        // --- MERGE TRIPS ---
-        const allTrips = new Map<string, Trip>();
-
-        // Add Firebase trips first
-        firebaseTrips.forEach((trip) => {
-          const key = `${trip.destination}-${trip.year}-${trip.baseFare}-${trip.fareType}`;
-          allTrips.set(key, trip);
-        });
-
-        // Add local trips that don't exist in Firebase
-        const tripsToSync: Trip[] = [];
-        localTrips.forEach((localTrip) => {
-          const key = `${localTrip.destination}-${localTrip.year}-${localTrip.baseFare}-${localTrip.fareType}`;
-          if (!allTrips.has(key)) {
-            allTrips.set(key, localTrip);
-            tripsToSync.push(localTrip);
-          }
-        });
-
-        // Sync unique local trips to Firebase
-        for (const trip of tripsToSync) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { id, ...tripData } = trip; // Remove local ID
-          await addDoc(tripsColRef, tripData);
-        }
-
-        if (tripsToSync.length > 0) {
-          console.log(`📤 Synced ${tripsToSync.length} new trips to Firebase`);
-        }
-
-        // Update React state with merged data
-        const mergedTrips = Array.from(allTrips.values());
-        console.log(`📊 Merged data: ${mergedTrips.length} total trips`);
-
-        setYearDataCurrent(mergedYearData);
-        setTrips(mergedTrips);
-
-        // Update local storage with merged data
-        saveYearDataToLocal(currentYear, mergedYearData);
-        saveTripsToLocal(mergedTrips);
-
-        // Track sync event
-        if (analytics && tripsToSync.length > 0) {
-          analyticsEvents.settingsChanged({
-            setting: "data_sync",
-            value: `${tripsToSync.length}_trips_synced`,
-          });
-        }
-
-        console.log("✅ Bidirectional sync completed successfully");
-      } catch (error) {
-        console.error("❌ Error during data sync:", error);
-      } finally {
-        setIsSyncing(false);
-      }
-    },
-    [db, appId, currentYear, analytics, analyticsEvents]
-  );
-
-  // --- Sync Trigger Effect ---
-  useEffect(() => {
-    // Trigger sync when user signs in and Firebase is ready
-    if (userId && storageMode === "firestore" && db) {
-      syncLocalDataToFirebase(userId);
-    }
-  }, [userId, storageMode, db, syncLocalDataToFirebase]);
-
-  // --- Page View Tracking ---
-  useEffect(() => {
-    if (analytics) {
-      analyticsEvents.pageView({
-        page: "main_app",
-        user_type: userId ? "authenticated" : "guest",
-        user_id: userId || "anonymous",
-      });
-    }
-  }, [analytics, userId]); // Include userId to track when auth state changes
-
-  useEffect(() => {
-    let isMounted = true; // Prevent state updates if component unmounts
-
-    const loadData = async () => {
-      // 1. Load from LocalStorage
-      if (storageMode === "local") {
-        console.log("Loading data from LocalStorage...");
-        if (isMounted) {
-          setYearDataCurrent(loadYearDataFromLocal(currentYear));
-          setTrips(loadTripsFromLocal());
-        }
-      }
-
-      // 2. Load from Firestore
-      if (storageMode === "firestore" && userId && db && isMounted) {
-        console.log(`Loading data from Firestore for user ${userId}...`);
-
-        // Load yearDataCurrent
-        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
-        getDoc(yearDataRef)
-          .then((docSnap) => {
-            if (isMounted) {
-              if (docSnap.exists()) {
-                setYearDataCurrent(docSnap.data() as YearData);
-              } else {
-                setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
-              }
-            }
-          })
-          .catch((error) => console.error("Error loading year data:", error));
-
-        // Load trips (real-time)
-        const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
-        const unsubscribe = onSnapshot(
-          tripsColRef,
-          (snapshot) => {
-            if (isMounted) {
-              const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
-              setTrips(firestoreTrips);
-            }
-          },
-          (error) => {
-            console.error("Error with trip snapshot:", error);
-          }
-        );
-
-        return () => {
-          isMounted = false;
-          unsubscribe();
-        };
-      }
-    };
-
-    loadData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [storageMode, userId, db, appId, currentYear]);
-
   // Filter trips for each year
   const tripsForCurrentYear = useMemo<Trip[]>(() => {
     return filterTripsByYear(trips, currentYear);
@@ -273,7 +87,7 @@ const AppContent: React.FC = () => {
   }, [yearDataCurrent, tripsForCurrentYear]);
 
   // --- Next Year Calculations (Derived from Current Year) ---
-  const yearDataNext = useMemo<YearData & { appliedHeadStartBonus: number }>(() => {
+  const yearDataNext = useMemo(() => {
     return calculateNextYearData(totalsCurrent, yearDataCurrent.hasPremiumCard);
   }, [totalsCurrent, yearDataCurrent.hasPremiumCard]);
 
@@ -282,8 +96,7 @@ const AppContent: React.FC = () => {
   }, [yearDataNext, tripsForNextYear]);
 
   // --- State for current view ---
-  const currentYearData: YearData & { appliedHeadStartBonus?: number } =
-    selectedYear === currentYear ? yearDataCurrent : yearDataNext;
+  const currentYearData = selectedYear === currentYear ? yearDataCurrent : yearDataNext;
   const currentTotals: Totals = selectedYear === currentYear ? totalsCurrent : totalsNext;
   const currentTrips: Trip[] = selectedYear === currentYear ? tripsForCurrentYear : tripsForNextYear;
 
@@ -291,265 +104,72 @@ const AppContent: React.FC = () => {
     return sortTripsByDate(currentTrips);
   }, [currentTrips]);
 
-  // ---Effect to recalculate next year's trips when status rolls over ---
-  const prevNextYearStatusRef = useRef<StatusName>(yearDataNext.startingStatus);
+  // --- Data Sync Hook ---
+  useDataSync({
+    storageMode,
+    userId,
+    db,
+    appId,
+    currentYear,
+    selectedYear,
+    nextYear,
+    trips,
+    yearDataCurrent,
+    setYearDataCurrent,
+    setTrips,
+    setIsSyncing,
+    yearDataNext,
+    analyticsEvents,
+  });
 
+  // --- Data Operations Hook ---
+  const {
+    handleStartingDataChange,
+    handleSaveTrip,
+    handleDeleteTrip: deleteTrip,
+  } = useDataOperations({
+    storageMode,
+    userId,
+    db,
+    appId,
+    currentYear,
+    selectedYear,
+    yearDataCurrent,
+    trips,
+    setYearDataCurrent,
+    setTrips,
+    editingTrip,
+    handleCloseModal,
+    analyticsEvents,
+  });
+
+  // --- Page View Tracking ---
   useEffect(() => {
-    const newNextYearStatus = yearDataNext.startingStatus;
-    const oldNextYearStatus = prevNextYearStatusRef.current;
-
-    // Check if the derived status has actually changed
-    if (newNextYearStatus !== oldNextYearStatus) {
-      console.log(`Recalculating ${nextYear} trips due to status change: ${oldNextYearStatus} -> ${newNextYearStatus}`);
-
-      // This logic will be async, so let's wrap it.
-      const recalculateNextYearTrips = async () => {
-        const tripsToRecalculate = trips.filter((t) => t.year === nextYear);
-
-        if (tripsToRecalculate.length === 0) {
-          console.log("No trips to recalculate for next year.");
-          return;
-        }
-
-        if (storageMode === "local") {
-          const newTrips = trips.map((trip) => {
-            if (trip.year === nextYear) {
-              const { calculatedSqc, calculatedPoints } = calculateTripEarnings(
-                trip.baseFare,
-                trip.fareType,
-                newNextYearStatus // Use the NEW status
-              );
-              return { ...trip, calculatedSqc, calculatedPoints };
-            }
-            return trip;
-          });
-          setTrips(newTrips);
-          saveTripsToLocal(newTrips);
-          console.log(`Recalculated ${tripsToRecalculate.length} trips in LocalStorage.`);
-        } else if (storageMode === "firestore" && userId && db) {
-          // For Firestore, we just update the docs.
-          // onSnapshot will handle the 'setTrips' call.
-          try {
-            for (const trip of tripsToRecalculate) {
-              const { calculatedSqc, calculatedPoints } = calculateTripEarnings(
-                trip.baseFare,
-                trip.fareType,
-                newNextYearStatus
-              );
-              const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", trip.id);
-              await updateDoc(tripRef, {
-                calculatedSqc: calculatedSqc,
-                calculatedPoints: calculatedPoints,
-              });
-            }
-            console.log(`Updated ${tripsToRecalculate.length} trips in Firestore. onSnapshot will refresh UI.`);
-          } catch (error) {
-            console.error("Error recalculating next year trips in Firestore:", error);
-          }
-        }
-      };
-
-      recalculateNextYearTrips();
-
-      // Update the ref to the new status
-      prevNextYearStatusRef.current = newNextYearStatus;
+    if (analytics) {
+      analyticsEvents.pageView({
+        page: "main_app",
+        user_type: userId ? "authenticated" : "guest",
+        user_id: userId || "anonymous",
+      });
     }
-    // We add 'trips' as a dependency so that 'tripsToRecalculate' is always fresh
-  }, [yearDataNext.startingStatus, nextYear, storageMode, userId, db, appId, trips]);
-
-  // --- Event Handlers (CRUD) ---
-
-  /**
-   * Saves changes to the starting data for the current year.
-   * UPDATED: Now recalculates points for all trips if status changes.
-   */
-  const handleStartingDataChange = async (newData: YearData) => {
-    const oldStatus = yearDataCurrent.startingStatus;
-    const newStatus = newData.startingStatus;
-    const statusChanged = oldStatus !== newStatus;
-
-    // 1. Update React state immediately for snappy UI
-    setYearDataCurrent(newData);
-
-    if (storageMode === "local") {
-      // --- LocalStorage Logic ---
-      saveYearDataToLocal(currentYear, newData);
-
-      if (statusChanged) {
-        console.log(`Status changed. Recalculating points for ${currentYear} (LocalStorage)...`);
-        const newTrips = trips.map((trip) => {
-          if (trip.year === currentYear) {
-            const { calculatedSqc, calculatedPoints } = calculateTripEarnings(
-              trip.baseFare,
-              trip.fareType,
-              newStatus // Use the NEW status
-            );
-            return { ...trip, calculatedSqc, calculatedPoints };
-          }
-          return trip;
-        });
-
-        // Update trips state and persist to local storage
-        setTrips(newTrips);
-        saveTripsToLocal(newTrips);
-      }
-    } else if (storageMode === "firestore" && userId && db) {
-      // --- Firestore Logic ---
-      try {
-        // Save the new year data
-        const yearDataRef = doc(db, "artifacts", appId, "users", userId, "aeroplanData", String(currentYear));
-        await setDoc(yearDataRef, newData, { merge: true });
-
-        if (statusChanged) {
-          console.log(`Status changed. Recalculating points for ${currentYear} (Firestore)...`);
-
-          // Get *current* trips for this year from state
-          const tripsForCurrentYear = trips.filter((t) => t.year === currentYear);
-
-          // Update all trip documents.
-          // onSnapshot will handle updating the React 'trips' state automatically.
-          for (const trip of tripsForCurrentYear) {
-            const { calculatedSqc, calculatedPoints } = calculateTripEarnings(
-              trip.baseFare,
-              trip.fareType,
-              newStatus // Use the NEW status
-            );
-
-            const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", trip.id);
-            await updateDoc(tripRef, {
-              calculatedSqc: calculatedSqc,
-              calculatedPoints: calculatedPoints,
-            });
-          }
-          console.log(`Updated ${tripsForCurrentYear.length} trips in Firestore. onSnapshot will refresh UI.`);
-        }
-      } catch (error) {
-        console.error("Error saving starting data and recalculating trips:", error);
-      }
-    }
-  };
-
-  const handleOpenModal = (trip: Trip | null = null) => {
-    setEditingTrip(trip);
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setEditingTrip(null);
-    setIsModalOpen(false);
-  };
-
-  const handleOpenSettingsModal = () => {
-    setIsSettingsModalOpen(true);
-  };
-
-  const handleCloseSettingsModal = () => {
-    setIsSettingsModalOpen(false);
-  };
+  }, [analytics, userId, analyticsEvents]);
 
   // --- Sign Out Wrapper ---
   const handleSignOut = async () => {
     await firebaseSignOut();
-    handleCloseSettingsModal(); // Close settings after sign out
+    handleCloseSettingsModal();
   };
 
-  /**
-   * Saves a new trip or updates an existing trip.
-   */
-  const handleSaveTrip = async (trip: TripWithCalculations) => {
-    const tripWithYear: Trip = {
-      ...trip,
-      id: trip.id || Date.now().toString(), // Use existing id or create one for local
-      year: selectedYear,
-    };
-
-    // Close modal first for snappy UI
-    handleCloseModal();
-
-    if (storageMode === "local") {
-      let allTrips = loadTripsFromLocal();
-      if (editingTrip) {
-        allTrips = allTrips.map((t) => (t.id === editingTrip.id ? tripWithYear : t));
-        // Track trip update
-        analyticsEvents.tripUpdated({
-          tripId: editingTrip.id,
-          field: "multiple",
-        });
-      } else {
-        allTrips.push(tripWithYear);
-        // Track trip creation
-        analyticsEvents.tripCreated({
-          destination: tripWithYear.destination,
-          tripType: "flight",
-        });
-      }
-      saveTripsToLocal(allTrips);
-      setTrips(allTrips); // Manually update state for local
-    } else if (storageMode === "firestore" && userId && db) {
-      try {
-        if (editingTrip) {
-          const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", editingTrip.id);
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { id, ...tripDataToUpdate } = tripWithYear;
-          await updateDoc(tripRef, tripDataToUpdate);
-          // Track trip update
-          analyticsEvents.tripUpdated({
-            tripId: editingTrip.id,
-            field: "multiple",
-          });
-        } else {
-          // For new trips, add to firestore. onSnapshot will update state.
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { id, ...dataToAdd } = tripWithYear; // Remove id for addDoc
-          const tripsColRef = collection(db, "artifacts", appId, "users", userId, "trips");
-          await addDoc(tripsColRef, dataToAdd);
-          // Track trip creation
-          analyticsEvents.tripCreated({
-            destination: tripWithYear.destination,
-            tripType: "flight",
-          });
-        }
-      } catch (error) {
-        console.error("Error saving trip:", error);
-      }
-    }
-  };
-
+  // --- Delete Trip Wrapper ---
   const handleDeleteTrip = async () => {
-    const tripIdToDelete = confirmingDelete;
-    setConfirmingDelete(null); // Close modal
-
-    if (!tripIdToDelete) return;
-
-    if (storageMode === "local") {
-      let allTrips = loadTripsFromLocal();
-      allTrips = allTrips.filter((t) => t.id !== tripIdToDelete);
-      saveTripsToLocal(allTrips);
-      setTrips(allTrips); // Manually update state
-      // Track trip deletion
-      analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
-    } else if (storageMode === "firestore" && userId && db) {
-      try {
-        const tripRef = doc(db, "artifacts", appId, "users", userId, "trips", tripIdToDelete);
-        await deleteDoc(tripRef);
-        // Track trip deletion
-        analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
-        // onSnapshot will update state
-      } catch (error) {
-        console.error("Error deleting trip:", error);
-      }
+    if (confirmingDelete) {
+      await deleteTrip(confirmingDelete);
+      setConfirmingDelete(null);
     }
   };
 
   if (storageMode === "loading") {
-    return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="flex flex-col items-center text-center">
-          <Logo />
-          <h2 className="mt-4 text-xl font-semibold text-gray-700">Loading...</h2>
-        </div>
-      </div>
-    );
+    return <Loading />;
   }
 
   return (
@@ -567,63 +187,18 @@ const AppContent: React.FC = () => {
       currentTrips={currentTrips}
     >
       <div className="min-h-screen bg-gray-100 font-sans text-gray-800">
-        <header className="bg-white shadow-sm">
-          <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-red-600">
-                <Logo />
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              {userId ? (
-                <span className="text-xs font-medium px-2 py-0.5 rounded-full">
-                  {isSyncing
-                    ? "Syncing local data to cloud..."
-                    : `Hi ${userDisplayName || userEmail?.split("@")[0] || "User"}, your data is synced!`}
-                </span>
-              ) : (
-                <div className="flex items-center gap-3">
-                  {authError ? (
-                    <p className="text-center text-red-400 text-xs font-medium px-2 py-0.5 rounded-full">{authError}</p>
-                  ) : (
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-full">
-                      Sign in to save your status progress and sync across devices.
-                    </span>
-                  )}
+        <Header
+          userId={userId}
+          userDisplayName={userDisplayName}
+          userEmail={userEmail}
+          userPhotoURL={userPhotoURL}
+          isSyncing={isSyncing}
+          authError={authError}
+          onGoogleSignIn={handleGoogleSignIn}
+          onOpenSettingsModal={handleOpenSettingsModal}
+        />
 
-                  <button
-                    onClick={handleGoogleSignIn}
-                    className="relative inline-flex items-center hover:cursor-pointer justify-center h-10 px-5 bg-white border border-gray-300 rounded-full shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-all duration-200 overflow-hidden"
-                    title="Sign in with Google"
-                  >
-                    <div className="absolute inset-0 bg-gray-100 opacity-0 hover:opacity-100 transition-opacity duration-200"></div>
-                    <div className="relative flex items-center gap-2">
-                      <div className="w-4 h-4">
-                        <GoogleIcon />
-                      </div>
-                      <span className="text-sm font-medium text-gray-700">Sign in</span>
-                    </div>
-                  </button>
-                </div>
-              )}
-              {userId && userPhotoURL && (
-                <button
-                  onClick={handleOpenSettingsModal}
-                  className="flex items-center hover:cursor-pointer justify-center w-14 h-14 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  title={userId ? "Open Settings" : "User Profile"}
-                >
-                  <img
-                    src={userPhotoURL}
-                    alt="Profile"
-                    className="w-14 h-14 rounded-full object-cover border-2 border-gray-200"
-                  />
-                </button>
-              )}
-            </div>
-          </div>
-        </header>
-
-        <main className="container mx-auto max-w-5xl p-4 mt-6">
+        <main className="container mx-auto max-w-5xl mt-6">
           <YearToggle
             currentYear={currentYear}
             nextYear={nextYear}
@@ -633,9 +208,7 @@ const AppContent: React.FC = () => {
 
           <Status handleOpenSettingsModal={handleOpenSettingsModal} />
 
-          <ProgressBar />
-
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-6">
             <div className="flex flex-col w-1/3">
               <StatusTracker />
             </div>

@@ -1,7 +1,6 @@
 import React from "react";
 import type { YearData } from "@/types";
 import { CurrentStatusForm } from "@/components";
-import { XIcon } from "@/icons";
 import { useAppState, useData } from "@/contexts";
 import { MODAL_OVERLAY_CLASS } from "@/constants";
 
@@ -33,8 +32,8 @@ export const Settings: React.FC<SettingsProps> = ({
       <div className="bg-white rounded-lg shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b">
           <h2 className="text-xl font-semibold">Settings</h2>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <XIcon />
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 hover:cursor-pointer">
+            <span className="material-symbols-outlined">close</span>
           </button>
         </div>
 

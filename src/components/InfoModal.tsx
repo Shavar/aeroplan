@@ -1,7 +1,6 @@
 import React from "react";
 import type { Trip } from "@/types";
 import { formatNumber } from "@/utils";
-import { XIcon } from "@/icons";
 import { MODAL_OVERLAY_CLASS } from "@/constants";
 import { FARE_MULTIPLIERS, STATUS_LEVELS } from "@/constants";
 import { useData } from "@/contexts";
@@ -26,8 +25,8 @@ export const InfoModal: React.FC<InfoModalProps> = ({ trip, onClose }) => {
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center p-6 border-b">
           <h2 className="text-xl font-semibold">Trip Calculation</h2>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <XIcon />
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 hover:cursor-pointer">
+            <span className="material-symbols-outlined">close</span>
           </button>
         </div>
 
@@ -84,7 +83,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ trip, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            className="px-4 py-2 rounded-full bg-red-600 text-white text-sm font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 hover:cursor-pointer"
           >
             Close
           </button>

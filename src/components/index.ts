@@ -1,6 +1,8 @@
 export { ToggleSwitch } from "./ToggleSwitch";
 export { CurrentStatusForm } from "./Settings";
 export { YearToggle } from "./YearToggle";
+export { Header } from "./Header";
+export { Loading } from "./Loading";
 export { Trips } from "./Trips";
 export { TripItem } from "./TripItem";
 export { Status } from "./Status";
@@ -9,5 +11,5 @@ export { TripModal } from "./TripModal";
 export { StatusTracker } from "./StatusTracker";
 export { ConfirmDelete } from "./modals/ConfirmDelete";
 export { Settings } from "./modals/Settings";
-export { ProgressBar } from "./ProgressBar";
 export { GoogleSignInButton } from "./GoogleSignInButton";
+export { GridItem } from "./GridItem";

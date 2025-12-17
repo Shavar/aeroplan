@@ -9,10 +9,10 @@ import { ToggleSwitch } from "@/components";
  */
 const getMinimumStatusFromSqc = (sqc: number): StatusName => {
   if (sqc >= 125000) return "Super Elite";
-  if (sqc >= 75000) return "Aeroplan 75K";
-  if (sqc >= 50000) return "Aeroplan 50K";
-  if (sqc >= 35000) return "Aeroplan 35K";
-  if (sqc >= 25000) return "Aeroplan 25K";
+  if (sqc >= 75000) return "75K";
+  if (sqc >= 50000) return "50K";
+  if (sqc >= 35000) return "35K";
+  if (sqc >= 25000) return "25K";
   return "None";
 };
 
@@ -20,14 +20,7 @@ const getMinimumStatusFromSqc = (sqc: number): StatusName => {
  * Gets available status options that are >= minimum required status
  */
 const getAvailableStatusOptions = (minimumStatus: StatusName): StatusName[] => {
-  const statusHierarchy: StatusName[] = [
-    "None",
-    "Aeroplan 25K",
-    "Aeroplan 35K",
-    "Aeroplan 50K",
-    "Aeroplan 75K",
-    "Super Elite",
-  ];
+  const statusHierarchy: StatusName[] = ["None", "25K", "35K", "50K", "75K", "Super Elite"];
   const minIndex = statusHierarchy.indexOf(minimumStatus);
   return statusHierarchy.slice(minIndex);
 };
@@ -65,14 +58,7 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
     const newMinimumStatus = getMinimumStatusFromSqc(newSqc);
 
     // If current status is below the new minimum, upgrade to minimum
-    const currentStatusHierarchy: StatusName[] = [
-      "None",
-      "Aeroplan 25K",
-      "Aeroplan 35K",
-      "Aeroplan 50K",
-      "Aeroplan 75K",
-      "Super Elite",
-    ];
+    const currentStatusHierarchy: StatusName[] = ["None", "25K", "35K", "50K", "75K", "Super Elite"];
     const currentStatusIndex = currentStatusHierarchy.indexOf(startingStatus);
     const minimumStatusIndex = currentStatusHierarchy.indexOf(newMinimumStatus);
 
