@@ -134,11 +134,12 @@ export const useDataOperations = ({
         saveTripsToLocal(allTrips);
         setTrips(allTrips);
         // Clear updating flag for local storage operations
-        setTimeout(() => {
-          isUpdatingRef.current = false;
-        }, 100);
+        isUpdatingRef.current = false;
       } else if (storageMode === "firestore" && userId && db) {
         try {
+          // Clear updating flag BEFORE the operation so real-time listener can process the result
+          isUpdatingRef.current = false;
+
           if (editingTrip) {
             const tripRef = doc(db as Firestore, "artifacts", appId, "users", userId, "trips", editingTrip.id);
             const { id, ...tripDataToUpdate } = tripWithYear;
@@ -158,11 +159,8 @@ export const useDataOperations = ({
           }
         } catch (error) {
           console.error("Error saving trip:", error);
-        } finally {
-          // Clear updating flag after operation completes
-          setTimeout(() => {
-            isUpdatingRef.current = false;
-          }, 1000);
+          // Reset flag if there was an error
+          isUpdatingRef.current = false;
         }
       }
     },
@@ -174,41 +172,33 @@ export const useDataOperations = ({
    */
   const handleDeleteTrip = useCallback(
     async (tripIdToDelete: string) => {
-      console.log(`🗑️ Attempting to delete trip with ID: ${tripIdToDelete}`);
-      console.log(`📦 Storage mode: ${storageMode}`);
-
-      // Set updating flag to prevent race conditions
       isUpdatingRef.current = true;
 
       if (storageMode === "local") {
         let allTrips = loadTripsFromLocal();
-        console.log(`📋 Before deletion: ${allTrips.length} trips`);
         allTrips = allTrips.filter((t) => t.id !== tripIdToDelete);
-        console.log(`📋 After deletion: ${allTrips.length} trips`);
         saveTripsToLocal(allTrips);
         setTrips(allTrips);
         analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
-        console.log(`✅ Trip ${tripIdToDelete} deleted from local storage`);
         // Clear updating flag for local storage operations
-        setTimeout(() => {
-          isUpdatingRef.current = false;
-        }, 100);
+        isUpdatingRef.current = false;
       } else if (storageMode === "firestore" && userId && db) {
         try {
           const tripRef = doc(db as Firestore, "artifacts", appId, "users", userId, "trips", tripIdToDelete);
+
+          // Clear updating flag BEFORE the delete operation so real-time listener can process the result
+          isUpdatingRef.current = false;
+
           await deleteDoc(tripRef);
           analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
         } catch (error) {
           console.error("Error deleting trip:", error);
-        } finally {
-          // Clear updating flag after operation completes
-          setTimeout(() => {
-            isUpdatingRef.current = false;
-          }, 1000);
+          // Reset flag if there was an error
+          isUpdatingRef.current = false;
         }
       }
     },
-    [storageMode, setTrips, analyticsEvents, userId, db, appId]
+    [storageMode, setTrips, analyticsEvents, userId, db, appId, trips]
   );
 
   return {
