@@ -104,6 +104,28 @@ const AppContent: React.FC = () => {
     return sortTripsByDate(currentTrips);
   }, [currentTrips]);
 
+  // --- Data Operations Hook ---
+  const {
+    handleStartingDataChange,
+    handleSaveTrip,
+    handleDeleteTrip: deleteTrip,
+    isUpdating,
+  } = useDataOperations({
+    storageMode,
+    userId,
+    db,
+    appId,
+    currentYear,
+    selectedYear,
+    yearDataCurrent,
+    trips,
+    setYearDataCurrent,
+    setTrips,
+    editingTrip,
+    handleCloseModal,
+    analyticsEvents,
+  });
+
   // --- Data Sync Hook ---
   useDataSync({
     storageMode,
@@ -120,27 +142,7 @@ const AppContent: React.FC = () => {
     setIsSyncing,
     yearDataNext,
     analyticsEvents,
-  });
-
-  // --- Data Operations Hook ---
-  const {
-    handleStartingDataChange,
-    handleSaveTrip,
-    handleDeleteTrip: deleteTrip,
-  } = useDataOperations({
-    storageMode,
-    userId,
-    db,
-    appId,
-    currentYear,
-    selectedYear,
-    yearDataCurrent,
-    trips,
-    setYearDataCurrent,
-    setTrips,
-    editingTrip,
-    handleCloseModal,
-    analyticsEvents,
+    isUpdating,
   });
 
   // --- Page View Tracking ---

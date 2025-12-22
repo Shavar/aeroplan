@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, SetStateAction, MutableRefObject } from "react";
 
 export type StatusName = "None" | "25K" | "35K" | "50K" | "75K" | "Super Elite";
 export type FareName =
@@ -102,4 +102,5 @@ export interface UseDataSyncProps extends BaseDataOperationsProps {
   setIsSyncing: Dispatch<SetStateAction<boolean>>;
   yearDataNext: YearData;
   analyticsEvents: AnalyticsEvents;
+  isUpdating?: MutableRefObject<boolean>;
 }

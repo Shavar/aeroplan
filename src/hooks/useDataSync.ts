@@ -36,6 +36,7 @@ export const useDataSync = ({
   setIsSyncing,
   analyticsEvents,
   yearDataNext,
+  isUpdating,
 }: UseDataSyncProps) => {
   // --- Data Sync Function ---
   const syncLocalDataToFirebase = useCallback(
@@ -149,8 +150,14 @@ export const useDataSync = ({
       if (storageMode === "local") {
         console.log("Loading data from LocalStorage...");
         if (isMounted) {
+          const localTrips = loadTripsFromLocal();
+          console.log(`📋 Loaded ${localTrips.length} trips from localStorage`);
+          console.log(
+            `📋 Local Trip IDs:`,
+            localTrips.map((t) => `${t.destination}(${t.id})`)
+          );
           setYearDataCurrent(loadYearDataFromLocal(currentYear));
-          setTrips(loadTripsFromLocal());
+          setTrips(localTrips);
         }
       }
 
@@ -182,9 +189,19 @@ export const useDataSync = ({
         const unsubscribe = onSnapshot(
           tripsColRef,
           (snapshot) => {
-            if (isMounted) {
+            if (isMounted && !(isUpdating?.current || false)) {
               const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
+              console.log(`📡 Real-time update: ${firestoreTrips.length} trips from Firestore`);
+              console.log(
+                `📋 Trip IDs:`,
+                firestoreTrips.map((t) => `${t.destination}(${t.id})`)
+              );
               setTrips(firestoreTrips);
+              saveTripsToLocal(firestoreTrips);
+            } else {
+              console.log(
+                `⏸️ Skipping real-time update (isMounted: ${isMounted}, isUpdating: ${isUpdating?.current || false})`
+              );
             }
           },
           (error) => {
