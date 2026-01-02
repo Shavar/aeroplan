@@ -36,6 +36,7 @@ export const useDataSync = ({
   setIsSyncing,
   analyticsEvents,
   yearDataNext,
+  isUpdating,
 }: UseDataSyncProps) => {
   // --- Data Sync Function ---
   const syncLocalDataToFirebase = useCallback(
@@ -149,13 +150,19 @@ export const useDataSync = ({
       if (storageMode === "local") {
         console.log("Loading data from LocalStorage...");
         if (isMounted) {
+          const localTrips = loadTripsFromLocal();
+          console.log(`📋 Loaded ${localTrips.length} trips from localStorage`);
+          console.log(
+            `📋 Local Trip IDs:`,
+            localTrips.map((t) => `${t.destination}(${t.id})`)
+          );
           setYearDataCurrent(loadYearDataFromLocal(currentYear));
-          setTrips(loadTripsFromLocal());
+          setTrips(localTrips);
         }
       }
 
       if (storageMode === "firestore" && userId && db && isMounted) {
-        console.log(`Loading data from Firestore for user ${userId}...`);
+        console.log(`📥 FIRESTORE LOADING - Loading data from Firestore for user ${userId}...`);
 
         const yearDataRef = doc(
           db as Firestore,
@@ -170,21 +177,24 @@ export const useDataSync = ({
           .then((docSnap) => {
             if (isMounted) {
               if (docSnap.exists()) {
+                console.log(`📥 FIRESTORE LOADING - Year data loaded successfully`);
                 setYearDataCurrent(docSnap.data() as YearData);
               } else {
+                console.log(`📥 FIRESTORE LOADING - No year data found, using defaults`);
                 setYearDataCurrent({ ...DEFAULT_YEAR_DATA });
               }
             }
           })
-          .catch((error) => console.error("Error loading year data:", error));
+          .catch((error) => console.error("❌ FIRESTORE LOADING - Error loading year data:", error));
 
         const tripsColRef = collection(db as Firestore, "artifacts", appId, "users", userId, "trips");
         const unsubscribe = onSnapshot(
           tripsColRef,
           (snapshot) => {
-            if (isMounted) {
+            if (isMounted && !(isUpdating?.current || false)) {
               const firestoreTrips = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Trip);
-              setTrips(firestoreTrips);
+              setTrips([...firestoreTrips]); // Force new array reference to ensure React detects change
+              saveTripsToLocal(firestoreTrips);
             }
           },
           (error) => {

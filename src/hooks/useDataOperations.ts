@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { doc, setDoc, updateDoc, deleteDoc, collection, addDoc, type Firestore } from "firebase/firestore";
 import type { YearData, Trip, TripWithCalculations, UseDataOperationsProps } from "@/types";
 import { calculateTripEarnings, loadTripsFromLocal, saveYearDataToLocal, saveTripsToLocal } from "@/utils";
@@ -22,6 +22,8 @@ export const useDataOperations = ({
   handleCloseModal,
   analyticsEvents,
 }: UseDataOperationsProps) => {
+  // Track when we're performing operations to prevent race conditions
+  const isUpdatingRef = useRef<boolean>(false);
   /**
    * Saves changes to the starting data for the current year.
    * Recalculates points for all trips if status changes.
@@ -111,6 +113,9 @@ export const useDataOperations = ({
       // Close modal first for snappy UI
       handleCloseModal();
 
+      // Set updating flag to prevent race conditions
+      isUpdatingRef.current = true;
+
       if (storageMode === "local") {
         let allTrips = loadTripsFromLocal();
         if (editingTrip) {
@@ -128,8 +133,13 @@ export const useDataOperations = ({
         }
         saveTripsToLocal(allTrips);
         setTrips(allTrips);
+        // Clear updating flag for local storage operations
+        isUpdatingRef.current = false;
       } else if (storageMode === "firestore" && userId && db) {
         try {
+          // Clear updating flag BEFORE the operation so real-time listener can process the result
+          isUpdatingRef.current = false;
+
           if (editingTrip) {
             const tripRef = doc(db as Firestore, "artifacts", appId, "users", userId, "trips", editingTrip.id);
             const { id, ...tripDataToUpdate } = tripWithYear;
@@ -149,6 +159,8 @@ export const useDataOperations = ({
           }
         } catch (error) {
           console.error("Error saving trip:", error);
+          // Reset flag if there was an error
+          isUpdatingRef.current = false;
         }
       }
     },
@@ -160,28 +172,39 @@ export const useDataOperations = ({
    */
   const handleDeleteTrip = useCallback(
     async (tripIdToDelete: string) => {
+      isUpdatingRef.current = true;
+
       if (storageMode === "local") {
         let allTrips = loadTripsFromLocal();
         allTrips = allTrips.filter((t) => t.id !== tripIdToDelete);
         saveTripsToLocal(allTrips);
         setTrips(allTrips);
         analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
+        // Clear updating flag for local storage operations
+        isUpdatingRef.current = false;
       } else if (storageMode === "firestore" && userId && db) {
         try {
           const tripRef = doc(db as Firestore, "artifacts", appId, "users", userId, "trips", tripIdToDelete);
+
+          // Clear updating flag BEFORE the delete operation so real-time listener can process the result
+          isUpdatingRef.current = false;
+
           await deleteDoc(tripRef);
           analyticsEvents.tripDeleted({ tripId: tripIdToDelete });
         } catch (error) {
           console.error("Error deleting trip:", error);
+          // Reset flag if there was an error
+          isUpdatingRef.current = false;
         }
       }
     },
-    [storageMode, setTrips, analyticsEvents, userId, db, appId]
+    [storageMode, setTrips, analyticsEvents, userId, db, appId, trips]
   );
 
   return {
     handleStartingDataChange,
     handleSaveTrip,
     handleDeleteTrip,
+    isUpdating: isUpdatingRef,
   };
 };

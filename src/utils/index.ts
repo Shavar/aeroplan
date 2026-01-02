@@ -16,20 +16,24 @@ export const calculateTripEarnings = (
   const sqcMultiplier = FARE_MULTIPLIERS[fareType] || 0;
   const pointsMultiplier = STATUS_LEVELS[currentStatus]?.pointsMultiplier || 1;
 
-  const calculatedSqc = baseFare * sqcMultiplier;
+  // Round to whole numbers - no decimal points for SQC or Aeroplan points
+  const calculatedSqc = Math.round(baseFare * sqcMultiplier);
   // Aeroplan points are earned on all fares, including Basic, based on status multiplier
-  const calculatedPoints = baseFare * pointsMultiplier;
+  const calculatedPoints = Math.round(baseFare * pointsMultiplier);
 
   return { calculatedSqc, calculatedPoints };
 };
 
 /**
- * Formats a number with commas.
+ * Formats a number with commas and no decimal places.
  * @param {number} value - The number to format.
- * @returns {string} A comma-separated string.
+ * @returns {string} A comma-separated string with no decimal places.
  */
 export const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat("en-US").format(value);
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(value));
 };
 
 /**
@@ -59,10 +63,10 @@ export const sortTripsByDate = (trips: Trip[]): Trip[] => {
  */
 export const calculateYearTotals = (yearData: YearData, trips: Trip[]): Totals => {
   const tripsSqc = trips.reduce((sum, trip) => sum + (trip.calculatedSqc || 0), 0);
-  const totalProjectedSqc = (Number(yearData.startingSqc) || 0) + tripsSqc;
+  const totalProjectedSqc = Math.round((Number(yearData.startingSqc) || 0) + tripsSqc);
 
   const tripsPoints = trips.reduce((sum, trip) => sum + (trip.calculatedPoints || 0), 0);
-  const totalProjectedPoints = (Number(yearData.startingAeroplanPoints) || 0) + tripsPoints;
+  const totalProjectedPoints = Math.round((Number(yearData.startingAeroplanPoints) || 0) + tripsPoints);
 
   let achievedStatusName: StatusName = "None";
   for (const statusName of STATUS_OPTIONS) {
@@ -112,12 +116,13 @@ export const calculateNextYearData = (
   hasPremiumCard: boolean
 ): YearData & { appliedHeadStartBonus: number } => {
   const earnedStatus = currentTotals.achievedStatusName !== "None";
-  const headStartBonus = hasPremiumCard && earnedStatus ? Math.floor(currentTotals.totalProjectedSqc * 0.1) : 0;
+  // Round the head start bonus to whole numbers (it's 10% of SQC earned)
+  const headStartBonus = hasPremiumCard && earnedStatus ? Math.round(currentTotals.totalProjectedSqc * 0.1) : 0;
 
   return {
     startingStatus: currentTotals.achievedStatusName,
     startingSqc: 0 + headStartBonus,
-    startingAeroplanPoints: currentTotals.totalProjectedPoints,
+    startingAeroplanPoints: Math.round(currentTotals.totalProjectedPoints),
     hasPremiumCard,
     appliedHeadStartBonus: headStartBonus,
   };
