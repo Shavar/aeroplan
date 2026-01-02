@@ -54,7 +54,7 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
 
   const handleSqcChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isEditable) return;
-    const newSqc = e.target.valueAsNumber || 0;
+    const newSqc = Math.round(e.target.valueAsNumber || 0);
     const newMinimumStatus = getMinimumStatusFromSqc(newSqc);
 
     // If current status is below the new minimum, upgrade to minimum
@@ -73,7 +73,7 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
 
   const handlePointsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!isEditable) return;
-    onStartingDataChange({ ...currentYearData, startingAeroplanPoints: e.target.valueAsNumber || 0 });
+    onStartingDataChange({ ...currentYearData, startingAeroplanPoints: Math.round(e.target.valueAsNumber || 0) });
   };
 
   const handleCardToggle = (isChecked: boolean) => {
@@ -145,6 +145,8 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
             onChange={handleSqcChange}
             disabled={!isEditable}
             placeholder="e.g., 5000"
+            step="1"
+            min="0"
             className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
           />
         </div>
@@ -159,6 +161,8 @@ export const CurrentStatusForm: React.FC<CurrentStatusFormProps> = ({
             onChange={handlePointsChange}
             disabled={!isEditable}
             placeholder="e.g., 50000"
+            step="1"
+            min="0"
             className={`${inputClasses} ${!isEditable ? disabledClasses : ""}`}
           />
         </div>
