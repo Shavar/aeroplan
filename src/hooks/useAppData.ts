@@ -17,8 +17,6 @@ export const useAppData = () => {
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
   const [infoTrip, setInfoTrip] = useState<Trip | null>(null);
-  const [isTermsModalOpen, setIsTermsModalOpen] = useState<boolean>(false);
-  const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(false);
 
   // --- Modal Handlers ---
   const handleOpenModal = useCallback((trip: Trip | null = null) => {
@@ -37,22 +35,6 @@ export const useAppData = () => {
 
   const handleCloseSettingsModal = useCallback(() => {
     setIsSettingsModalOpen(false);
-  }, []);
-
-  const handleOpenTermsModal = useCallback(() => {
-    setIsTermsModalOpen(true);
-  }, []);
-
-  const handleCloseTermsModal = useCallback(() => {
-    setIsTermsModalOpen(false);
-  }, []);
-
-  const handleOpenPrivacyModal = useCallback(() => {
-    setIsPrivacyModalOpen(true);
-  }, []);
-
-  const handleClosePrivacyModal = useCallback(() => {
-    setIsPrivacyModalOpen(false);
   }, []);
 
   // --- Data Clear Handler ---
@@ -78,18 +60,12 @@ export const useAppData = () => {
     isSettingsModalOpen,
     infoTrip,
     setInfoTrip,
-    isTermsModalOpen,
-    isPrivacyModalOpen,
 
     // Handlers
     handleOpenModal,
     handleCloseModal,
     handleOpenSettingsModal,
     handleCloseSettingsModal,
-    handleOpenTermsModal,
-    handleCloseTermsModal,
-    handleOpenPrivacyModal,
-    handleClosePrivacyModal,
     handleDataClear,
   };
 };
