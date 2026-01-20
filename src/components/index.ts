@@ -13,3 +13,7 @@ export { ConfirmDelete } from "./modals/ConfirmDelete";
 export { Settings } from "./modals/Settings";
 export { GoogleSignInButton } from "./GoogleSignInButton";
 export { GridItem } from "./GridItem";
+export { TermsOfService } from "./TermsOfService";
+export { PrivacyPolicy } from "./PrivacyPolicy";
+export { TermsOfServiceModal } from "./modals/TermsOfServiceModal";
+export { PrivacyPolicyModal } from "./modals/PrivacyPolicyModal";
