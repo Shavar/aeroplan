@@ -12,6 +12,8 @@ import {
   YearToggle,
   Header,
   Loading,
+  TermsOfServiceModal,
+  PrivacyPolicyModal,
 } from "@/components";
 
 import { useFirebase } from "@/hooks/useFirebase";
@@ -39,10 +41,16 @@ const AppContent: React.FC = () => {
     isSettingsModalOpen,
     infoTrip,
     setInfoTrip,
+    isTermsModalOpen,
+    isPrivacyModalOpen,
     handleOpenModal,
     handleCloseModal,
     handleOpenSettingsModal,
     handleCloseSettingsModal,
+    handleOpenTermsModal,
+    handleCloseTermsModal,
+    handleOpenPrivacyModal,
+    handleClosePrivacyModal,
     handleDataClear,
   } = useAppData();
 
@@ -156,6 +164,33 @@ const AppContent: React.FC = () => {
     }
   }, [analytics, userId, analyticsEvents]);
 
+  // --- URL Parameter Handling ---
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const modal = params.get("modal");
+
+    if (modal === "terms") {
+      handleOpenTermsModal();
+    } else if (modal === "privacy") {
+      handleOpenPrivacyModal();
+    }
+  }, [handleOpenTermsModal, handleOpenPrivacyModal]);
+
+  // --- Close Modal and Update URL ---
+  const handleCloseTermsWithUrl = () => {
+    handleCloseTermsModal();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("modal");
+    window.history.replaceState({}, "", url.toString());
+  };
+
+  const handleClosePrivacyWithUrl = () => {
+    handleClosePrivacyModal();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("modal");
+    window.history.replaceState({}, "", url.toString());
+  };
+
   // --- Sign Out Wrapper ---
   const handleSignOut = async () => {
     await firebaseSignOut();
@@ -245,8 +280,41 @@ const AppContent: React.FC = () => {
         {/* --- Info Modal --- */}
         {infoTrip && <InfoModal trip={infoTrip} onClose={() => setInfoTrip(null)} />}
 
+        {/* --- Terms of Service Modal --- */}
+        {isTermsModalOpen && <TermsOfServiceModal onClose={handleCloseTermsWithUrl} />}
+
+        {/* --- Privacy Policy Modal --- */}
+        {isPrivacyModalOpen && <PrivacyPolicyModal onClose={handleClosePrivacyWithUrl} />}
+
         <footer className="text-center text-sm text-gray-500 py-8 mt-8">
-          Built to track the 2026+ Aeroplan SQC program. Not affiliated with Air Canada.
+          <div className="mt-2 space-x-4">
+            <a
+              href="?modal=terms"
+              onClick={(e) => {
+                e.preventDefault();
+                handleOpenTermsModal();
+                const url = new URL(window.location.href);
+                url.searchParams.set("modal", "terms");
+                window.history.pushState({}, "", url.toString());
+              }}
+              className="text-gray-600 hover:text-gray-800"
+            >
+              Terms of Service
+            </a>
+            <a
+              href="?modal=privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                handleOpenPrivacyModal();
+                const url = new URL(window.location.href);
+                url.searchParams.set("modal", "privacy");
+                window.history.pushState({}, "", url.toString());
+              }}
+              className="text-gray-600 hover:text-gray-800"
+            >
+              Privacy Policy
+            </a>
+          </div>
         </footer>
       </div>
     </DataProvider>
